@@ -1,2 +1,2 @@
-FitTrack — installable web app
-Upload the contents of this folder to a static HTTPS host (for example Netlify Drop). Open the resulting HTTPS URL in Safari on iPhone, tap Share, then Add to Home Screen. Open as Web App if offered. The service worker caches the app for offline use after the first online visit. Exercise photo links require internet. Your logs are stored locally in the browser; export JSON backups from History. Earlier ChatGPT logs cannot be automatically imported. This is an Apple-inspired web interface, not native Apple Liquid Glass or an App Store binary.
+FitTrack V3.0
+See DEPLOY.md for setup, testing, and the first launch on your iPhone.
