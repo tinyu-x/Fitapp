@@ -1,7 +1,6 @@
-import {body,failure,gemini,handler,identity,json,need,supabase} from '../lib/http.mjs';
+import {body,failure,gemini,handler,identity,json,supabase} from '../lib/http.mjs';
 export default handler(['POST'],async request=>{
   const {user}=await identity(request);
-  need('FITTRACK_ALLOWED_USER_ID');
   const input=await body(request);
   if(typeof input?.message!=='string'||!input.message.trim()||input.message.length>1800)failure('Enter a shorter coach message.',400);
   const quota=await supabase('/rest/v1/rpc/fittrack_v3_coach_quota',{admin:true,method:'POST',data:{uid:user.id}});

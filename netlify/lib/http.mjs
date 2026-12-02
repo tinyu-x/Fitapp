@@ -42,7 +42,7 @@ export async function identity(request){
   const r=await supabase('/auth/v1/user',{token});
   if(!r.ok)failure('Sign in again to continue.',401);
   const user=await r.json();
-  if(process.env.FITTRACK_ALLOWED_USER_ID && user.id!==process.env.FITTRACK_ALLOWED_USER_ID)failure('This account does not have access.',403);
+  if(typeof user.id!=='string'||!user.id)failure('Sign in again to continue.',401);
   return {token,user};
 }
 export async function gemini(prompt,structured=false){

@@ -56,7 +56,7 @@ test('notifications respect quiet hours and completed routines',()=>{
 });
 test('authenticated coach calls Gemini without returning its key, and sync refuses stale writes',async t=>{
   const values={SUPABASE_URL:'https://supabase.example',SUPABASE_PUBLISHABLE_KEY:'public-example',
-    SUPABASE_SERVICE_ROLE_KEY:'admin-example',GEMINI_API_KEY:'gemini-private-example',GEMINI_MODEL:'test-model',FITTRACK_ALLOWED_USER_ID:'test-user'};
+    SUPABASE_SERVICE_ROLE_KEY:'admin-example',GEMINI_API_KEY:'gemini-private-example',GEMINI_MODEL:'test-model',FITTRACK_ALLOWED_USER_ID:'original-owner'};
   const old=Object.fromEntries(Object.keys(values).map(k=>[k,process.env[k]]));
   Object.assign(process.env,values);
   t.after(()=>{for(const [k,v] of Object.entries(old)){if(v===undefined)delete process.env[k];else process.env[k]=v;}});

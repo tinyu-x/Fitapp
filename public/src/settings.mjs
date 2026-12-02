@@ -36,7 +36,7 @@ export function settingsView(){
     ${account()?`<p>${esc(account().email)}</p><button id="sync">Sync now</button> <button id="logout">Sign out</button>
     <details><summary>Recover a cloud backup</summary><button id="loadCloud">Download local backup and load cloud copy</button>
     <button id="listBackups">Find older backups</button><div id="olderBackups"></div></details>`:
-    '<form id="account"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required minlength="8"></label><button name="operation" value="login">Sign in</button> <button name="operation" value="signup">Create account</button></form>'}</section>
+    '<form id="account"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required minlength="8"></label><button name="operation" value="login">Sign in</button> <button name="operation" value="signup">Create account</button></form><p id="authFeedback" role="status"></p>'}</section>
     <section class="glass"><h3>Couples connection</h3>
     <p>Anyone with your private link can send you a workout reminder or a playful poke. Quiet hours apply.</p>
     <button id="invitePartner" ${account()&&n.enabled?'':'disabled'}>${n.partnerHash?'Replace invite link':'Create invite link'}</button>
@@ -145,9 +145,14 @@ export function bindSettings(){
   });
   if($('account'))$('account').onsubmit=action(async e=>{
     e.preventDefault();const data=new FormData(e.target);
-    if(!await login(data.get('email'),data.get('password'),e.submitter?.value==='signup')){
-      tell('Check your email to confirm the account, then sign in.');return;
-    }
+    const feedback=$('authFeedback');
+    const signup=e.submitter?.value==='signup';
+    feedback.textContent=signup?'Creating account…':'Signing in…';
+    try{
+      if(!await login(data.get('email').trim(),data.get('password'),signup)){
+        feedback.textContent='Check your inbox for the confirmation link, then return here and sign in.';return;
+      }
+    }catch(error){feedback.textContent=error.message;return;}
     render();await syncNow();
   });
   if($('sync')){
