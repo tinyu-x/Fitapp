@@ -69,14 +69,28 @@ function exercise(e,locked){
 }
 function history(){
   const records=Object.values(s.records).filter(r=>r.week===week);
-  return `<h2>Training history</h2><section class="glass">${weeks().map(i=>{
-    const p=progress(s,i);return `<button class="history row between wide" data-week="${i}"><span>Week ${i}</span><small>${p.count} / ${p.goal}</small></button>`;
-  }).join('')}</section><section class="glass"><h3>Week ${week} records</h3>${records.map(r=>`<div class="history">
-  ${esc(r.exerciseSnapshot.name)}<br><small>${esc(s.gyms[r.gymId]?.name)} · ${headings[r.day]?.label??''} · ${r.values.done?'Complete':'Logged'} ${r.values.weight!==undefined?'· '+esc(r.values.weight)+' lbs':''}</small></div>`).join('')||'<p>No records this week.</p>'}</section>
+  const total=progress(s,week);
+  const groups=headings.map((day,index)=>{
+    const entries=records.filter(r=>r.day===index);
+    if(!entries.length)return '';
+    return `<section class="glass journal-day"><header><h3>${esc(day.label)}</h3><small>${entries.filter(r=>r.values.done).length} of ${entries.length} logged activities complete</small></header>
+      ${entries.map(r=>{
+        const v=r.values;
+        const metrics=[['weight','lbs'],['reps','reps'],['minutes','min'],['rounds','rounds'],['speed',r.exerciseSnapshot.name==='StairMaster'?'level':'mph'],['incline','% incline']]
+          .filter(([key])=>v[key]!==undefined&&v[key]!==null&&v[key]!=='')
+          .map(([key,unit])=>`<span>${esc(v[key])} ${unit}</span>`).join('');
+        return `<article class="journal-entry"><span class="journal-mark" aria-label="${v.done?'Complete':'Logged'}">${v.done?'✓':'○'}</span><div><strong>${esc(r.exerciseSnapshot.name)}</strong><small>${esc(s.gyms[r.gymId]?.name)}</small></div><div class="journal-metrics">${metrics}</div></article>`;
+      }).join('')}</section>`;
+  }).join('');
+  return `<h2>Training history</h2><section class="glass journal-summary">
+    <div class="row between"><h3>Week ${week}</h3><div class="row"><button data-week="${week-1}" aria-label="Previous week" ${week===1?'disabled':''}>‹</button><button data-week="${week+1}" aria-label="Next week" ${week===weeks().length?'disabled':''}>›</button></div></div>
+    <p><strong>${total.count}</strong> of ${total.goal} activities complete</p>
+    <progress value="${total.count}" max="${total.goal||1}" aria-label="Weekly completion"></progress></section>
+    ${groups||'<section class="glass"><h3>No workouts logged this week</h3><p class="muted">Choose another week to see earlier workouts.</p></section>'}
   <details class="glass"><summary>Personal records by gym</summary>${personalRecords(s).map(r=>`<div class="history row between">
     <span>${esc(r.exerciseSnapshot.name)}<br><small>${esc(s.gyms[r.gymId]?.name)} · Week ${r.week}</small></span><strong>${r.weight} lbs</strong></div>`).join('')||'<p>Complete a lift with a weight to record a personal best.</p>'}</details>
-  <div class="row"><button id="json">Export JSON</button><button id="csv">Export CSV</button></div>
-  <label class="import">Import a JSON backup<input id="import" type="file" accept="application/json"></label>`;
+  <details class="glass"><summary>Export or import workouts</summary><div class="row spaced"><button id="json">Export JSON</button><button id="csv">Export CSV</button></div>
+  <label class="import">Import a JSON backup<input id="import" type="file" accept="application/json"></label></details>`;
 }
 function bindHistory(){
   $('json').onclick=()=>download('FitTrack-backup.json',JSON.stringify(s),'application/json');
