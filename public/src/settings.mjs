@@ -1,6 +1,6 @@
 import { $,action,commit,esc,render,state,status,syncNow,tell } from './app.mjs';
 import { account,api,login,logout,useCloud } from './cloud.mjs';
-import { gymPlan,kinds } from './state.mjs';
+import { gymPlan,kinds,originalPlan } from './state.mjs';
 import { download,guide } from './retained.mjs';
 const kindNames=['Daily workout','Missed workout','Incomplete workout','Follow-up','Personal records','Weekly summary','Coach insights','Recovery','HIIT'];
 const options=(values,selected)=>values.map(x=>`<option ${x===selected?'selected':''}>${x}</option>`).join('');
@@ -16,13 +16,15 @@ function locate(){
 }
 export function settingsView(){
   const s=state(),g=s.gyms[s.activeGym],n=s.notifications;
-  return `<h2>Settings</h2><section class="glass"><h3>Training week</h3>
+  return `<h2>Settings</h2><section class="glass"><label>Appearance<select id="appearance">${options(["System","Light","Dark"],localStorage.getItem("fittrack-appearance")||"System")}</select></label></section><section class="glass"><h3>Training week</h3>
     <p>Week ${s.currentWeek} is the active logging week. Advancing makes earlier weeks read only.</p>
     ${s.weekConfirmed?'':'<button id="confirmWeek">Confirm this week</button>'}
     <button id="advance">Start week ${s.currentWeek+1}</button></section>
     <section class="glass"><h3>Gyms</h3>
     <form id="gymForm"><label>Gym name<input name="name" required maxlength="60" value="${esc(g.name)}"></label>
     <button name="operation" value="rename">Rename</button> <button name="operation" value="add">Create gym</button></form>
+    <button class="danger" id="deleteGym">Delete gym profile</button>
+    ${Object.entries(s.gyms).some(([,g])=>g.removedWeek)?`<details><summary>Deleted gyms</summary>${Object.entries(s.gyms).filter(([,g])=>g.removedWeek).map(([id,g])=>`<div class="row between"><span>${esc(g.name)}</span><button data-restore-gym="${esc(id)}">Restore</button></div>`).join('')}</details>`:''}
     <h3 class="spaced">Equipment</h3>
     ${g.equipment.map((item,i)=>`<div class="history row between"><span>${esc(item.name)}</span>${item.photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(item.photo)?`<img class="equipment-photo" src="${item.photo}" alt="">`:''}<button data-rm="${i}">Remove</button></div>`).join('')}
     <form id="equipment"><label>Equipment name<input required name="name" maxlength="70"></label><label>Optional photo<input name="photo" type="file" accept="image/*"></label>
@@ -64,6 +66,24 @@ function gymEdit(id,changes){
   const s=state();commit({...s,gyms:{...s.gyms,[id]:{...s.gyms[id],...changes}}});render();
 }
 export function bindSettings(){
+  $('appearance').onchange=e=>{
+    localStorage.setItem('fittrack-appearance',e.target.value);
+    render();
+  };
+  $('deleteGym').onclick=action(()=>{
+    const s=state(),id=s.activeGym;
+    if(!confirm('Delete '+s.gyms[id].name+' from your gym list? Workout history is kept. You can restore it in Settings.'))return;
+    const gyms={...s.gyms,[id]:{...s.gyms[id],removedWeek:s.currentWeek}};
+    let activeGym=Object.keys(gyms).find(key=>!gyms[key].removedWeek);
+    let versions=s.versions;
+    if(!activeGym){
+      activeGym=crypto.randomUUID();
+      gyms[activeGym]={name:'My gym',equipment:[]};
+      versions=[...versions,{id:crypto.randomUUID(),gymId:activeGym,sequence:1,effectiveWeek:s.currentWeek,plan:originalPlan()}];
+    }
+    commit({...s,gyms,activeGym,versions});render();
+  });
+  document.querySelectorAll('[data-restore-gym]').forEach(b=>b.onclick=action(()=>gymEdit(b.dataset.restoreGym,{removedWeek:null})));
   if($('confirmWeek'))$('confirmWeek').onclick=action(()=>{commit({...state(),weekConfirmed:true});render();});
   $('advance').onclick=action(()=>{
     const s=state();
@@ -99,7 +119,7 @@ export function bindSettings(){
   if($('clearLocation'))$('clearLocation').onclick=action(()=>gymEdit(state().activeGym,{location:null}));
   $('suggest').onclick=action(async ()=>{
     const point=await locate(),s=state();
-    const match=Object.entries(s.gyms).filter(([,g])=>g.location).map(([id,g])=>({id,km:distance(point,g.location)})).sort((a,b)=>a.km-b.km)[0];
+    const match=Object.entries(s.gyms).filter(([,g])=>!g.removedWeek&&g.location).map(([id,g])=>({id,km:distance(point,g.location)})).sort((a,b)=>a.km-b.km)[0];
     if(!match||match.km>1){tell('No saved gym is within one kilometer.');return;}
     if(confirm(`Switch to ${s.gyms[match.id].name}?`)){commit({...s,activeGym:match.id});render();}
   });

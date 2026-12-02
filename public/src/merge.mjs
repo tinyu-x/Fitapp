@@ -35,6 +35,9 @@ export async function mergeStates(local,remote,base){
   Object.assign(merged,pick(settings(local),settings(remote),base.settings,l.settings,r.settings));
   merged.versions=pick(local.versions,remote.versions,base.versions,l.versions,r.versions);
   merged.events=[...new Map([...(remote.events??[]),...(local.events??[])].map(e=>[e.id,e])).values()].sort((a,b)=>a.at.localeCompare(b.at)).slice(-100);
-  if(!merged.gyms[merged.activeGym])merged.activeGym=remote.activeGym;
+  if(!merged.gyms[merged.activeGym]||merged.gyms[merged.activeGym].removedWeek){
+    merged.activeGym=Object.keys(merged.gyms).find(id=>!merged.gyms[id].removedWeek);
+    if(!merged.activeGym)throw Error('Gym changes conflict. Restore one gym before syncing.');
+  }
   return merged;
 }

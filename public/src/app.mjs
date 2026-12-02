@@ -33,6 +33,7 @@ export function commit(next){
 }
 export function action(fn){return async e=>{try{await fn(e);}catch(error){tell(error.message);}};}
 
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(s)render();});
 const headings=originalPlan();
 function today(){
   const p=progress(s,week), percentage=p.goal?Math.round(p.count*100/p.goal):0;
@@ -131,9 +132,11 @@ function bindTimer(){
 }
 const weeks=()=>Array.from({length:Math.max(12,s.currentWeek+2)},(_,i)=>i+1);
 export function render(){
+  const preference=localStorage.getItem('fittrack-appearance')||'System';
+  document.documentElement.dataset.theme=preference==='System'?(matchMedia('(prefers-color-scheme: dark)').matches?'Dark':'Light'):preference;
   const views={Today:today,History:history,Timer:timerView,Coach:coachView,Settings:settingsView};
   $('app').innerHTML=`<header><div class="row between"><h1>FitTrack</h1><select id="week" aria-label="View training week">${weeks().map(i=>`<option ${i===week?'selected':''} value="${i}">Week ${i}${i===s.currentWeek?' · Current':''}</option>`).join('')}</select></div>
-  <label class="gym-picker">Training gym<select id="gym">${Object.entries(s.gyms).map(([id,g])=>`<option value="${esc(id)}" ${id===s.activeGym?'selected':''}>${esc(g.name)}</option>`).join('')}</select></label></header>
+  <label class="gym-picker">Training gym<select id="gym">${Object.entries(s.gyms).filter(([,g])=>!g.removedWeek).map(([id,g])=>`<option value="${esc(id)}" ${id===s.activeGym?'selected':''}>${esc(g.name)}</option>`).join('')}</select></label></header>
   <p id="notice" role="status"></p>${views[page]()}`;
   $('nav').innerHTML=Object.keys(views).map(tab=>`<button data-tab="${tab}" class="${tab===page?'active':''}" ${tab===page?'aria-current="page"':''}>${icon(tab)}${tab}</button>`).join('');
   $('week').onchange=e=>{week=Number(e.target.value);render();};

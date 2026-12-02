@@ -1,4 +1,4 @@
-import { personalRecords,progress } from '../../public/src/state.mjs';
+import { gymPlan,personalRecords,progress } from '../../public/src/state.mjs';
 
 const weekday=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const toMinutes=(value)=>/^([01]\d|2[0-3]):[0-5]\d$/.test(value??'')?Number(value.slice(0,2))*60+Number(value.slice(3)):NaN;
@@ -24,12 +24,12 @@ export function reminder(s,now=new Date(),delivered=new Set()){
   if(delta>=0&&delta<15){
     if(day===6)kind='weekly';
     else if(day===5)kind='recovery';
-    else if(!done&&today?.goal)kind=day===2&&p.kinds.hiit?'hiit':'daily';
+    else if(!done&&today?.goal)kind=gymPlan(s,s.activeGym,week).find(d=>d.id===day)?.exercises.some(e=>/interval|\bhiit\b/i.test(e.name))&&p.kinds.hiit?'hiit':'daily';
   }else if(p.frequency!=='Minimal'&&delta>=60&&delta<75&&day<5&&!done&&today?.goal){
     kind=today.count?'incomplete':'followup';
   }else if(['Extra','Chaos'].includes(p.frequency)&&day>0&&day<5&&delta>=-60&&delta<-45&&!done&&previous?.count===0&&previous?.goal){
     kind='missed';
-  }else if(p.frequency==='Chaos'&&day===5&&delta>=-60&&delta<-45)kind='coach';
+  }else if(p.kinds.coach&&day===5&&delta>=-60&&delta<-45)kind='coach';
   if(!kind||!p.kinds[kind])return null;
   const latest=kind==='coach'?personalRecords(s).find(r=>r.gymId===s.activeGym):undefined;
   const insight=latest

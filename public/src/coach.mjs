@@ -9,9 +9,10 @@ export function coachView(){
   const s=state(), gym=s.activeGym;
   const versions=s.versions.filter(v=>v.gymId===gym);
   const shown=review?.gymId===gym?review:null;
-  return `<h2>AI Coach</h2><section class="glass">
+  return `<h2>Coach</h2><section class="glass coach-panel"><h3>${esc(s.gyms[gym].name)} · Week ${s.currentWeek}</h3>
     ${account()?'<p class="muted">Your message, gym equipment, routine, and recent exercise results are sent to Gemini.</p>':'<p>Sign in under Settings to use Gemini.</p>'}
-    <div class="conversation">${(s.chat[gym]??[]).map(m=>`<p><strong>${m.role==='user'?'You':'Coach'}</strong><br>${esc(m.text)}</p>`).join('')}</div>
+    <div class="conversation">${(s.chat[gym]??[]).map(m=>`<p class="${m.role==='user'?'outgoing':'incoming'}"><strong>${m.role==='user'?'You':'Coach'}</strong><br>${esc(m.text)}</p>`).join('')}</div>
+    ${!(s.chat[gym]??[]).length?'<div class="prompts"><button data-prompt="Review my recent lifts and recommend my next working weights.">Review my lifts</button><button data-prompt="Suggest a routine using the equipment at this gym.">Plan a routine</button></div>':''}
     <form id="coachForm"><label>Message<textarea name="message" required maxlength="1800" placeholder="What would you like to change?"></textarea></label>
     <label>Apply proposed changes from<select name="effective"><option value="${s.currentWeek}">This training week</option><option value="${s.currentWeek+1}">Next training week</option></select></label>
     <button class="primary" ${busy||!account()||!s.weekConfirmed?'disabled':''}>${busy?'Thinking…':'Send'}</button></form>
@@ -66,6 +67,10 @@ function delta(before,after){
 }
 const records=s=>Object.values(s.records);
 export function bindCoach(){
+  document.querySelectorAll('[data-prompt]').forEach(button=>button.onclick=()=>{
+    const message=$('coachForm').elements.message;message.value=button.dataset.prompt;message.focus();
+  });
+  const conversation=document.querySelector('.conversation');conversation.scrollTop=conversation.scrollHeight;
   $('coachForm').onsubmit=action(async e=>{
     e.preventDefault();
     if(busy)return;

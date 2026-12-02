@@ -47,7 +47,7 @@ export function validState(s) {
 export const recordKey = (week,gym,id)=>JSON.stringify([week,gym,id]);
 export const gymPlan = (s,gym,week)=>planForWeek(s.versions,gym,week)?.plan ?? [];
 export function progress(s, week) {
-  const plans=Object.keys(s.gyms).map(g=>gymPlan(s,g,week));
+  const plans=Object.keys(s.gyms).filter(id=>!s.gyms[id].removedWeek||week<s.gyms[id].removedWeek).map(g=>gymPlan(s,g,week));
   const days=originalPlan().map(({id})=>{
     const done=Object.values(s.records).filter(r=>r.week===week && r.day===id && r.values.done);
     const count=new Set(done.map(r=>r.exerciseId)).size;
