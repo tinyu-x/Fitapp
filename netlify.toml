@@ -26,3 +26,8 @@
   from = "/api/backups"
   to = "/.netlify/functions/backups"
   status = 200
+
+[[redirects]]
+  from = "/api/nudge"
+  to = "/.netlify/functions/nudge"
+  status = 200

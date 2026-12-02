@@ -37,6 +37,12 @@ export function settingsView(){
     <details><summary>Recover a cloud backup</summary><button id="loadCloud">Download local backup and load cloud copy</button>
     <button id="listBackups">Find older backups</button><div id="olderBackups"></div></details>`:
     '<form id="account"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required minlength="8"></label><button name="operation" value="login">Sign in</button> <button name="operation" value="signup">Create account</button></form>'}</section>
+    <section class="glass"><h3>Couples connection</h3>
+    <p>Anyone with your private link can send you a workout reminder or a playful poke. Quiet hours apply.</p>
+    <button id="invitePartner" ${account()&&n.enabled?'':'disabled'}>${n.partnerHash?'Replace invite link':'Create invite link'}</button>
+    ${n.partnerHash?'<button id="disconnectPartner">Disconnect partner</button>':''}
+    ${!account()||!n.enabled?'<p class="muted">Sign in and enable notifications on this device to create an invitation.</p>':''}
+    <div id="partnerLink"></div></section>
     <section class="glass"><h3>Notifications</h3><form id="notifications">
     <label>Personality<select name="tone">${options(['Quirky','Friendly','Professional','Strict'],n.tone)}</select></label>
     <label>Frequency<select name="frequency">${options(['Minimal','Balanced','Extra','Chaos'],n.frequency)}</select></label>
@@ -66,6 +72,20 @@ function gymEdit(id,changes){
   const s=state();commit({...s,gyms:{...s.gyms,[id]:{...s.gyms[id],...changes}}});render();
 }
 export function bindSettings(){
+  $('invitePartner').onclick=action(async()=>{
+    const invite=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(invite));
+    const partnerHash=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
+    commit({...state(),notifications:{...state().notifications,partnerHash}});
+    await syncNow();render();
+    const field=document.createElement('input');field.readOnly=true;
+    field.setAttribute('aria-label','Private partner invite link');
+    field.value=new URL('./partner.html#'+invite,location.href).href;
+    $('partnerLink').append(field);field.select();tell('Copy this private link for your partner. It works once synced.');
+  });
+  if($('disconnectPartner'))$('disconnectPartner').onclick=action(async()=>{
+    commit({...state(),notifications:{...state().notifications,partnerHash:null}});await syncNow();render();tell('Partner link disabled once synced.');
+  });
   $('appearance').onchange=e=>{
     localStorage.setItem('fittrack-appearance',e.target.value);
     render();
