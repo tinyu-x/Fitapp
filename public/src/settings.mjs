@@ -38,11 +38,8 @@ export function settingsView(){
     <button id="listBackups">Find older backups</button><div id="olderBackups"></div></details>`:
     '<form id="account"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required minlength="8"></label><button name="operation" value="login">Sign in</button> <button name="operation" value="signup">Create account</button></form><p id="authFeedback" role="status"></p>'}</section>
     <section class="glass"><h3>Couples connection</h3>
-    <p>Anyone with your private link can send you a workout reminder or a playful poke. Quiet hours apply.</p>
-    <button id="invitePartner" ${account()&&n.enabled?'':'disabled'}>${n.partnerHash?'Replace invite link':'Create invite link'}</button>
-    ${n.partnerHash?'<button id="disconnectPartner">Disconnect partner</button>':''}
-    ${!account()||!n.enabled?'<p class="muted">Sign in and enable notifications on this device to create an invitation.</p>':''}
-    <div id="partnerLink"></div></section>
+    ${account()?'<div id="partnerStatus" role="status">Checking connection…</div><div id="partnerControls"></div>':'<p>Sign in to connect with your partner.</p>'}
+    </section>
     <section class="glass"><h3>Notifications</h3><form id="notifications">
     <label>Personality<select name="tone">${options(['Quirky','Friendly','Professional','Strict'],n.tone)}</select></label>
     <label>Frequency<select name="frequency">${options(['Minimal','Balanced','Extra','Chaos'],n.frequency)}</select></label>
@@ -72,20 +69,7 @@ function gymEdit(id,changes){
   const s=state();commit({...s,gyms:{...s.gyms,[id]:{...s.gyms[id],...changes}}});render();
 }
 export function bindSettings(){
-  $('invitePartner').onclick=action(async()=>{
-    const invite=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
-    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(invite));
-    const partnerHash=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
-    commit({...state(),notifications:{...state().notifications,partnerHash}});
-    await syncNow();render();
-    const field=document.createElement('input');field.readOnly=true;
-    field.setAttribute('aria-label','Private partner invite link');
-    field.value=new URL('./partner.html#'+invite,location.href).href;
-    $('partnerLink').append(field);field.select();tell('Copy this private link for your partner. It works once synced.');
-  });
-  if($('disconnectPartner'))$('disconnectPartner').onclick=action(async()=>{
-    commit({...state(),notifications:{...state().notifications,partnerHash:null}});await syncNow();render();tell('Partner link disabled once synced.');
-  });
+  if(account())loadPartner();
   $('appearance').onchange=e=>{
     localStorage.setItem('fittrack-appearance',e.target.value);
     render();
@@ -193,4 +177,37 @@ export function bindSettings(){
   $('disablePush').onclick=action(()=>{
     const s=state();commit({...s,notifications:{...s.notifications,enabled:false}});render();tell('Push paused. Sync this setting to apply it on the server.');
   });
+}
+
+async function loadPartner(){
+  const status=$('partnerStatus'),controls=$('partnerControls');
+  if(!status||!controls)return;
+  try{
+    const result=await api('partner');
+    if(status!==$('partnerStatus'))return;
+    if(result.connected){
+      status.textContent='Connected with '+result.name;
+      controls.innerHTML='<button id="partnerWorkout">Workout reminder</button> <button id="partnerPoke">Playful poke</button> <button id="partnerDisconnect">Disconnect</button><p class="muted">Your partner’s quiet hours and notification settings apply.</p>';
+      for(const [id,kind] of [['partnerWorkout','workout'],['partnerPoke','playful']]){
+        $(id).onclick=action(async()=>{status.textContent='Sending…';try{await api('partner',{action:'send',kind});status.textContent='Nudge sent to '+result.name;}catch(error){status.textContent=error.message;}});
+      }
+      $('partnerDisconnect').onclick=action(async()=>{
+        if(!confirm('Disconnect from your partner?'))return;
+        await api('partner',{action:'disconnect'});await loadPartner();
+      });
+    }else{
+      status.textContent='No partner connected';
+      controls.innerHTML='<p>Share a private invitation code, or enter the code your partner gives you.</p><button id="partnerInvite">Create invitation</button><label>Invitation code<input id="partnerCode" autocomplete="off"></label><button id="partnerAccept">Connect</button><div id="partnerInviteResult"></div>';
+      $('partnerInvite').onclick=action(async()=>{
+        const invite=await api('partner',{action:'invite'});
+        const field=document.createElement('textarea');field.readOnly=true;field.value=invite.code;field.setAttribute('aria-label','Invitation code');
+        const output=$('partnerInviteResult');output.replaceChildren(field);field.select();
+        status.textContent='Share this code privately. It expires in seven days.';
+      });
+      $('partnerAccept').onclick=action(async()=>{
+        const code=$('partnerCode').value.trim();
+        await api('partner',{action:'accept',code});await loadPartner();
+      });
+    }
+  }catch(error){if(status===$('partnerStatus'))status.textContent=error.message;}
 }

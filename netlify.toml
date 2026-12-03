@@ -31,3 +31,8 @@
   from = "/api/nudge"
   to = "/.netlify/functions/nudge"
   status = 200
+
+[[redirects]]
+  from = "/api/partner"
+  to = "/.netlify/functions/partner"
+  status = 200
