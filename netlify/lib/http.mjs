@@ -53,7 +53,17 @@ export async function gemini(prompt,structured=false){
     body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:4096,...(structured?{responseMimeType:'application/json'}:{})}}),
     signal:AbortSignal.timeout(22000)
   });
-  if(!r.ok)failure(r.status===429?'Gemini quota reached. Try again later.':'Gemini is temporarily unavailable.',r.status===429?429:502);
+  if(!r.ok){
+    const details={
+      400:'Gemini rejected the request. Check the model configuration.',
+      401:'Gemini rejected the API key. Check the key in Netlify.',
+      403:'Google denied access to Gemini. Check the API key and project permissions.',
+      404:'The configured Gemini model is unavailable to this project.',
+      429:'Gemini quota reached. Try again later.'
+    };
+    console.error('Gemini request failed with HTTP '+r.status);
+    failure(details[r.status]??'Gemini is temporarily unavailable (HTTP '+r.status+').',r.status===429?429:502);
+  }
   const out=await r.json();
   return out.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text??'').join('')??'';
 }
