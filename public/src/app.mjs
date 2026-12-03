@@ -45,18 +45,19 @@ function today(){
   const scheduled=s.gyms[s.activeGym].schedule?.[week]?.[day]??{};
   const labelFor=i=>s.gyms[s.activeGym].schedule?.[week]?.[i]?.weekday??headings[i].label;
   const {streak,badges}=stats(s);
-  return `<section class="glass progress"><div class="row">
+  const title=scheduled.date?new Intl.DateTimeFormat(undefined,{weekday:'long',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(scheduled.date+'T12:00:00Z')):workout?.title??headings[day].title;
+  return `<div class="today-intro"><p class="eyebrow">TRAINING WEEK ${week}</p><h2>${esc(title)}</h2><p class="muted">${esc(workout?.title??headings[day].title)} · ${esc(labelFor(day))}</p></div>
+    <div class="tabs workout-days" aria-label="Workout days">${p.days.map((d,i)=>`<button data-day="${i}" class="${day===i?'active':''}" aria-pressed="${day===i}"><span>${esc(labelFor(i))}</span><strong>${d.count}/${d.goal}</strong><span class="day-indicator">${d.goal>0&&d.count>=d.goal?'✓':'○'}</span></button>`).join('')}</div>
+    <section class="glass progress"><div class="row">
     <div class="ring" style="--p:${percentage}%"><strong>${percentage}%</strong></div>
-    <div><div class="eyebrow">Weekly progress · all gyms</div><h2>${p.days.filter(d=>d.goal>0&&d.count===d.goal).length} of 5 days</h2>
-    <small>${p.count} of ${p.goal} activities · ${streak} workout streak</small>
+    <div class="grow"><h3>${p.days.filter(d=>d.goal>0&&d.count>=d.goal).length} of 5 days complete</h3>
+    <p class="muted">${p.count} of ${p.goal} activities · ${streak} workout streak</p>
     ${percentage===100?'<p>🎉 Weekly goal reached!</p>':''}</div></div>
-    <div class="row week-bars">${p.days.map((d,i)=>`<div class="grow"><div class="bar"><i style="width:${d.goal?100*d.count/d.goal:0}%"></i></div><small>${headings[i].label}</small></div>`).join('')}</div>
     ${badges.length?`<div class="badges">${badges.map(b=>`<span>${b}</span>`).join('')}</div>`:''}</section>
-    <div class="tabs">${p.days.map((d,i)=>`<button data-day="${i}" class="${day===i?'active':''}">${esc(labelFor(i))}<br><small>${d.count}/${d.goal}</small></button>`).join('')}</div>
-    <h2>${esc(workout?.title??headings[day].title)}</h2><small>${locked?(week<s.currentWeek?'Past week · read only':'Future week · preview'):esc(workout?.subtitle)}</small>
-    <section class="glass schedule"><h3>Workout schedule</h3>
+    <div class="workout-heading"><div><h2>${esc(workout?.title??headings[day].title)}</h2><small>${locked?(week<s.currentWeek?'Past week · read only':'Future week · preview'):esc(workout?.subtitle)}</small></div><a href="#schedule-details" class="schedule-link">Edit date</a></div>
+    <details class="glass schedule" id="schedule-details"><summary>Workout schedule</summary>
     <p class="muted">Recommended: ${esc(headings[day].label)} · ${esc(headings[day].title)}</p>
-    ${week>=s.currentWeek?`<form id="scheduleForm"><div class="fields"><label>Day<select name="weekday">${weekdays.map(d=>`<option ${d===(scheduled.weekday??headings[day].label)?'selected':''}>${d}</option>`).join('')}</select></label><label>Date (optional)<input type="date" name="date" value="${esc(scheduled.date??'')}"></label></div><button>Save day and date</button> <button type="button" id="resetSchedule">Use recommended day</button></form>`:`<p>${esc(scheduled.weekday??headings[day].label)}${scheduled.date?' · '+esc(scheduled.date):''}</p>`}</section>
+    ${week>=s.currentWeek?`<form id="scheduleForm"><div class="fields schedule-fields"><label>Day<select name="weekday">${weekdays.map(d=>`<option ${d===(scheduled.weekday??headings[day].label)?'selected':''}>${d}</option>`).join('')}</select></label><label>Date (optional)<input type="date" name="date" value="${esc(scheduled.date??'')}"></label></div><button>Save day and date</button> <button type="button" id="resetSchedule">Use recommended day</button></form>`:`<p>${esc(scheduled.weekday??headings[day].label)}${scheduled.date?' · '+esc(scheduled.date):''}</p>`}</details>
     <section class="glass">${workout?.exercises.map(e=>exercise(e,locked)).join('') || '<p>No exercises scheduled here.</p>'}</section>
     <small>Saturday · relaxed walk / Sunday · rest</small>`;
 }
@@ -157,7 +158,7 @@ export function render(){
   document.documentElement.dataset.theme=preference==='System'?(matchMedia('(prefers-color-scheme: dark)').matches?'Dark':'Light'):preference;
   const views={Today:today,History:history,Timer:timerView,Coach:coachView,Settings:settingsView};
   $('app').dataset.page=page.toLowerCase();
-  $('app').innerHTML=`<header><div class="row between"><h1>FitTrack</h1><select id="week" aria-label="View training week">${weeks().map(i=>`<option ${i===week?'selected':''} value="${i}">Week ${i}${i===s.currentWeek?' · Current':''}</option>`).join('')}</select></div>
+  $('app').innerHTML=`<header><div class="row between"><h1><span class="brand-icon">${icon('lift')}</span>FitTrack</h1><select id="week" aria-label="View training week">${weeks().map(i=>`<option ${i===week?'selected':''} value="${i}">Week ${i}${i===s.currentWeek?' · Current':''}</option>`).join('')}</select></div>
   <label class="gym-picker">Training gym<select id="gym">${Object.entries(s.gyms).filter(([,g])=>!g.removedWeek).map(([id,g])=>`<option value="${esc(id)}" ${id===s.activeGym?'selected':''}>${esc(g.name)}</option>`).join('')}</select></label></header>
   <p id="notice" role="status"></p>${views[page]()}`;
   $('nav').innerHTML=Object.keys(views).map(tab=>`<button data-tab="${tab}" class="${tab===page?'active':''}" ${tab===page?'aria-current="page"':''}>${icon(tab)}${tab}</button>`).join('');
@@ -166,6 +167,7 @@ export function render(){
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab));
   document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{day=Number(b.dataset.day);localStorage.setItem(dayKey,String(day));render();});
   document.querySelectorAll('[data-week]').forEach(b=>b.onclick=()=>{week=Number(b.dataset.week);render();});
+  if(document.querySelector('.schedule-link'))document.querySelector('.schedule-link').onclick=()=>{$('schedule-details').open=true;};
   if($('scheduleForm'))$('scheduleForm').elements.date.onchange=e=>{
     if(e.target.value){
       const parsed=new Date(e.target.value+'T12:00:00Z');

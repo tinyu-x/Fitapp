@@ -86,3 +86,61 @@ details{margin-top:14px}summary{cursor:pointer}.danger{margin-top:12px;color:#e9
 #app>header .row h1{white-space:nowrap;flex:none}
 #app>header .row select{min-width:0;max-width:55%}
 @media(max-width:380px){#app>header .row h1{font-size:29px;letter-spacing:-1.2px}#app>header .row select{font-size:14px;padding:10px}}
+
+/* FitTrack glass theme */
+:root{--surface:#102c2e;--line:#ffffff35;--ink:#f3fbf9;--sub:#b5d0ca;--accent:#82edb4;--field:#061f21}
+:root[data-theme=Light]{--surface:#f5fffb;--line:#9ec7b8;--ink:#123b30;--sub:#456d60;--accent:#08734f;--field:#e5f4ed}
+body{background-color:#001a19;background-image:radial-gradient(ellipse at 5% -10%,#14845c99,transparent 46%),radial-gradient(ellipse at 100% 45%,#007d6c72,transparent 45%),linear-gradient(150deg,#032c27,#001414 65%,#003d32)}
+[data-theme=Light] body{background:radial-gradient(ellipse at 0 0,#b7edd6,transparent 48%),radial-gradient(ellipse at 100% 55%,#c8eee2,transparent 45%),#edf9f3}
+main{max-width:600px;padding-left:clamp(14px,4vw,22px);padding-right:clamp(14px,4vw,22px);padding-bottom:calc(130px + env(safe-area-inset-bottom))}
+#app>header{border:0;margin-bottom:20px;padding-bottom:0}
+#app>header h1{display:flex;align-items:center;gap:8px;font-size:30px;letter-spacing:-1.3px;margin:0}
+.brand-icon{display:inline-flex;color:#83efb7;width:28px;height:28px}
+.brand-icon svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#app>header .row{align-items:center}
+#app>header .row select{margin:0}
+.gym-picker{margin-top:14px;font-size:12px;gap:8px}
+.glass{background:linear-gradient(145deg,#b0ffe91a,#033d3650 42%,#001b20ba);border:1px solid #a5fff039;box-shadow:inset 0 1px 1px #e5fff32b,0 12px 32px #0003;backdrop-filter:blur(24px) saturate(145%);-webkit-backdrop-filter:blur(24px) saturate(145%);border-radius:22px;padding:18px}
+[data-theme=Light] .glass{background:linear-gradient(145deg,#ffffffdb,#d8f6e6b8);border-color:#71b89d80;box-shadow:inset 0 1px 1px #fff,0 10px 28px #1a68561a}
+.today-intro{margin:20px 0 16px}
+.today-intro .eyebrow{margin:0 0 7px;font-size:10px;letter-spacing:.15em}
+.today-intro h2{font-size:clamp(26px,7.5vw,38px);line-height:1.1;overflow-wrap:anywhere}
+.today-intro p{margin:5px 0}
+.workout-days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 14px;overflow:visible}
+.workout-days button{min-width:0;padding:10px 2px;display:grid;place-items:center;gap:3px;border-radius:16px;font-size:12px;background:#0d38359c;border-color:#b5fff637}
+.workout-days button strong{font-size:14px}.day-indicator{font-size:15px;line-height:1}
+.workout-days button.active,.nav button.active{background:linear-gradient(145deg,#a0ffd1,#55dda2)!important;color:#003b29!important;border-color:#baffd8!important}
+[data-theme=Light] .workout-days button{background:#e5f8ee}
+.progress .ring{width:66px;height:66px;flex:none;background:conic-gradient(#77eeb1 var(--p),#ffffff30 0)}
+.progress .ring:before{inset:7px;background:#123835}.progress .ring strong{font-size:19px;letter-spacing:-.5px}
+.progress h3{font-size:17px}.progress p{font-size:12px}
+.workout-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 0 10px}
+.workout-heading>div{min-width:0}.workout-heading h2{font-size:23px;line-height:1.2;overflow-wrap:anywhere}
+.schedule-link{color:var(--accent);font-size:13px;white-space:nowrap;text-decoration:none;border:1px solid var(--line);padding:11px;border-radius:14px}
+.schedule{margin:8px 0}.schedule summary{font-weight:650;min-height:30px}
+.schedule-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.schedule-fields label{min-width:0;width:100%}
+.schedule input[type=date]{display:block;box-sizing:border-box;min-width:0;width:100%;max-width:100%;appearance:none;-webkit-appearance:none;text-align:left}
+.exercise{padding:17px 0}.exercise h3{font-size:17px;line-height:1.25}
+.thumb{background:linear-gradient(135deg,#95ffcf32,#1aa39026);border:1px solid #b5fff33d}
+.check{width:44px;height:44px}
+.entry{font-size:12px}.entry input{min-width:0;width:100%}
+input,select,textarea{background:color-mix(in srgb,var(--field) 80%,transparent);border-color:var(--line);max-width:100%}
+button,select{border-radius:15px}button{overflow-wrap:anywhere}
+.nav{background:linear-gradient(140deg,#204c45e8,#052d2ee8);border-color:#aaffde55;box-shadow:inset 0 1px 1px #e5fff34d,0 14px 35px #0008;border-radius:25px}
+[data-theme=Light] .nav{background:linear-gradient(140deg,#f3fff9ee,#c9f0dfee);border-color:#87c6a8}
+.nav button{border-radius:19px}
+.journal-summary{background:linear-gradient(145deg,#5fdfb438,#03443c80)}
+[data-theme=Light] .journal-summary{background:linear-gradient(145deg,#ffffffdf,#c7f1d8c0)}
+#app[data-page=settings] .glass>h3{color:var(--ink)}
+.coach-panel .outgoing{background:#1d5f4a70}
+[data-theme=Light] .coach-panel .outgoing{background:#d2f4df}
+@media(max-width:380px){
+  #app>header .row h1{font-size:27px}
+  .brand-icon{width:24px;height:24px}
+  .workout-days{gap:4px}.workout-days button{font-size:11px;border-radius:13px}
+  .workout-heading h2{font-size:20px}
+  .glass{padding:15px}
+}
+[data-theme=Light] .brand-icon{color:#08734f}
+[data-theme=Light] .progress .ring:before{background:#d7f4e4}
