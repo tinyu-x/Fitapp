@@ -7,7 +7,7 @@ const sessionKey='fittrack-cloud-session';
 const linkKey='fittrack-cloud-link';
 
 export async function api(path, data) {
-  const token= session && (await authSession()).access_token;
+  const token= path !== 'config' && session && (await authSession()).access_token;
   const response=await fetch('./api/'+path,{
     method:data===undefined?'GET':'POST', cache:'no-store',
     headers:{...(token?{Authorization:'Bearer '+token}:{}),...(data===undefined?{}:{'Content-Type':'application/json'})},
