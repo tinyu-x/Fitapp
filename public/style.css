@@ -148,3 +148,7 @@ button,select{border-radius:15px}button{overflow-wrap:anywhere}
 /* Keep long presses on interface text from starting selection on touch screens. */
 body{-webkit-user-select:none;user-select:none}
 input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text}
+
+/* Keep scrolling available while hiding browser scrollbar chrome. */
+html,body,.tabs,.conversation{scrollbar-width:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar,.tabs::-webkit-scrollbar,.conversation::-webkit-scrollbar{display:none}
