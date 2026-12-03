@@ -144,3 +144,7 @@ button,select{border-radius:15px}button{overflow-wrap:anywhere}
 }
 [data-theme=Light] .brand-icon{color:#08734f}
 [data-theme=Light] .progress .ring:before{background:#d7f4e4}
+
+/* Keep long presses on interface text from starting selection on touch screens. */
+body{-webkit-user-select:none;user-select:none}
+input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text}
