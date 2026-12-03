@@ -16,18 +16,28 @@ export function reminder(s,now=new Date(),delivered=new Set()){
   if(!Number.isFinite(due)||!Number.isFinite(start)||!Number.isFinite(end))return null;
   if(start!==end&&(start<end?time>=start&&time<end:time>=start||time<end))return null;
   const delta=time-due, week=s.currentWeek;
-  const totals=progress(s,week), today=totals.days[day], previous=totals.days[day-1];
+  const schedule=s.gyms[s.activeGym]?.schedule?.[week]??{};
+  const matches=(index,targetDate,targetDay)=>{
+    const item=schedule[index];
+    return item?.date?item.date===targetDate:(item?.weekday??weekday[index])===targetDay;
+  };
+  const totals=progress(s,week);
+  const candidates=[0,1,2,3,4].filter(i=>matches(i,date,parts.weekday));
+  const workoutDay=candidates.find(i=>totals.days[i]?.goal>0&&totals.days[i].count<totals.days[i].goal)??candidates[0];
+  const previousDate=new Date(Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day)-1)).toISOString().slice(0,10);
+  const previousDay=[0,1,2,3,4].find(i=>matches(i,previousDate,weekday[(day+6)%7]));
+  const today=totals.days[workoutDay], previous=totals.days[previousDay];
   const done=today?.goal>0&&today.count>=today.goal;
   const celebration=(s.events??[]).findLast(e=>e.kind==='record'&&!delivered.has(e.id)&&Date.parse(e.at)<=now&&now-Date.parse(e.at)<4*3600000);
   let kind;
   if(celebration&&p.kinds.record)return {kind:'record',key:celebration.id,week:celebration.week,day:celebration.day,totals};
   if(delta>=0&&delta<15){
-    if(day===6)kind='weekly';
+    if(!done&&today?.goal)kind=gymPlan(s,s.activeGym,week).find(d=>d.id===workoutDay)?.exercises.some(e=>/interval|\bhiit\b/i.test(e.name))&&p.kinds.hiit?'hiit':'daily';
+    else if(day===6)kind='weekly';
     else if(day===5)kind='recovery';
-    else if(!done&&today?.goal)kind=gymPlan(s,s.activeGym,week).find(d=>d.id===day)?.exercises.some(e=>/interval|\bhiit\b/i.test(e.name))&&p.kinds.hiit?'hiit':'daily';
-  }else if(p.frequency!=='Minimal'&&delta>=60&&delta<75&&day<5&&!done&&today?.goal){
+  }else if(p.frequency!=='Minimal'&&delta>=60&&delta<75&&!done&&today?.goal){
     kind=today.count?'incomplete':'followup';
-  }else if(['Extra','Chaos'].includes(p.frequency)&&day>0&&day<5&&delta>=-60&&delta<-45&&!done&&previous?.count===0&&previous?.goal){
+  }else if(['Extra','Chaos'].includes(p.frequency)&&delta>=-60&&delta<-45&&!done&&previous?.count===0&&previous?.goal){
     kind='missed';
   }else if(p.kinds.coach&&day===5&&delta>=-60&&delta<-45)kind='coach';
   if(!kind||!p.kinds[kind])return null;
@@ -35,7 +45,7 @@ export function reminder(s,now=new Date(),delivered=new Set()){
   const insight=latest
     ? `Your recorded best on ${latest.exerciseSnapshot.name} is ${latest.weight} lbs. Repeat a comfortable load until your reps are consistent.`
     : 'Start with a manageable load and log your reps so FitTrack can show your progress.';
-  return {kind,key:date+':'+kind,week,day:Math.min(4,Math.max(0,day)),totals,insight};
+  return {kind,key:date+':'+kind,week,day:workoutDay??Math.min(4,Math.max(0,day)),totals,insight};
 }
 const tone={
   Quirky:['Your dumbbells are gathering dust.','Future you says thanks.','Your sneakers are judging you.'],

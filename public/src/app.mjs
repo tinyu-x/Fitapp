@@ -11,6 +11,8 @@ export const $=id=>document.getElementById(id);
 export const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 let s;
 let page='Today', day=0, week;
+const dayKey='fittrack-selected-day';
+const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 let rounds=8, elapsed=0, started, timer;
 let syncTimer;
 let syncText='';
@@ -40,6 +42,8 @@ function today(){
   const plan=gymPlan(s,s.activeGym,week);
   const workout=plan.find(d=>d.id===day);
   const locked=week!==s.currentWeek;
+  const scheduled=s.gyms[s.activeGym].schedule?.[week]?.[day]??{};
+  const labelFor=i=>s.gyms[s.activeGym].schedule?.[week]?.[i]?.weekday??headings[i].label;
   const {streak,badges}=stats(s);
   return `<section class="glass progress"><div class="row">
     <div class="ring" style="--p:${percentage}%"><strong>${percentage}%</strong></div>
@@ -48,8 +52,11 @@ function today(){
     ${percentage===100?'<p>🎉 Weekly goal reached!</p>':''}</div></div>
     <div class="row week-bars">${p.days.map((d,i)=>`<div class="grow"><div class="bar"><i style="width:${d.goal?100*d.count/d.goal:0}%"></i></div><small>${headings[i].label}</small></div>`).join('')}</div>
     ${badges.length?`<div class="badges">${badges.map(b=>`<span>${b}</span>`).join('')}</div>`:''}</section>
-    <div class="tabs">${p.days.map((d,i)=>`<button data-day="${i}" class="${day===i?'active':''}">${headings[i].label}<br><small>${d.count}/${d.goal}</small></button>`).join('')}</div>
+    <div class="tabs">${p.days.map((d,i)=>`<button data-day="${i}" class="${day===i?'active':''}">${esc(labelFor(i))}<br><small>${d.count}/${d.goal}</small></button>`).join('')}</div>
     <h2>${esc(workout?.title??headings[day].title)}</h2><small>${locked?(week<s.currentWeek?'Past week · read only':'Future week · preview'):esc(workout?.subtitle)}</small>
+    <section class="glass schedule"><h3>Workout schedule</h3>
+    <p class="muted">Recommended: ${esc(headings[day].label)} · ${esc(headings[day].title)}</p>
+    ${week>=s.currentWeek?`<form id="scheduleForm"><div class="fields"><label>Day<select name="weekday">${weekdays.map(d=>`<option ${d===(scheduled.weekday??headings[day].label)?'selected':''}>${d}</option>`).join('')}</select></label><label>Date (optional)<input type="date" name="date" value="${esc(scheduled.date??'')}"></label></div><button>Save day and date</button> <button type="button" id="resetSchedule">Use recommended day</button></form>`:`<p>${esc(scheduled.weekday??headings[day].label)}${scheduled.date?' · '+esc(scheduled.date):''}</p>`}</section>
     <section class="glass">${workout?.exercises.map(e=>exercise(e,locked)).join('') || '<p>No exercises scheduled here.</p>'}</section>
     <small>Saturday · relaxed walk / Sunday · rest</small>`;
 }
@@ -149,6 +156,7 @@ export function render(){
   const preference=localStorage.getItem('fittrack-appearance')||'System';
   document.documentElement.dataset.theme=preference==='System'?(matchMedia('(prefers-color-scheme: dark)').matches?'Dark':'Light'):preference;
   const views={Today:today,History:history,Timer:timerView,Coach:coachView,Settings:settingsView};
+  $('app').dataset.page=page.toLowerCase();
   $('app').innerHTML=`<header><div class="row between"><h1>FitTrack</h1><select id="week" aria-label="View training week">${weeks().map(i=>`<option ${i===week?'selected':''} value="${i}">Week ${i}${i===s.currentWeek?' · Current':''}</option>`).join('')}</select></div>
   <label class="gym-picker">Training gym<select id="gym">${Object.entries(s.gyms).filter(([,g])=>!g.removedWeek).map(([id,g])=>`<option value="${esc(id)}" ${id===s.activeGym?'selected':''}>${esc(g.name)}</option>`).join('')}</select></label></header>
   <p id="notice" role="status"></p>${views[page]()}`;
@@ -156,8 +164,32 @@ export function render(){
   $('week').onchange=e=>{week=Number(e.target.value);render();};
   $('gym').onchange=action(e=>{commit({...s,activeGym:e.target.value});render();});
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab));
-  document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{day=Number(b.dataset.day);render();});
+  document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{day=Number(b.dataset.day);localStorage.setItem(dayKey,String(day));render();});
   document.querySelectorAll('[data-week]').forEach(b=>b.onclick=()=>{week=Number(b.dataset.week);render();});
+  if($('scheduleForm'))$('scheduleForm').elements.date.onchange=e=>{
+    if(e.target.value){
+      const parsed=new Date(e.target.value+'T12:00:00Z');
+      if(!Number.isNaN(parsed.getTime()))$('scheduleForm').elements.weekday.value=weekdays[(parsed.getUTCDay()+6)%7];
+    }
+  };
+  if($('scheduleForm'))$('scheduleForm').onsubmit=action(e=>{
+    e.preventDefault();
+    const data=new FormData(e.target),date=String(data.get('date')),weekday=String(data.get('weekday'));
+    if(date){
+      const parsed=new Date(date+'T12:00:00Z');
+      if(Number.isNaN(parsed.getTime())||parsed.toISOString().slice(0,10)!==date)throw Error('Choose a valid date.');
+      if(weekdays[(parsed.getUTCDay()+6)%7]!==weekday)throw Error('The day must match the selected date.');
+    }
+    const gym=s.gyms[s.activeGym],schedule={...gym.schedule},weekSchedule={...schedule[week]};
+    weekSchedule[day]={weekday,...(date?{date}:{})};
+    schedule[week]=weekSchedule;
+    commit({...s,gyms:{...s.gyms,[s.activeGym]:{...gym,schedule}}});render();tell('Schedule saved for this week.');
+  });
+  if($('resetSchedule'))$('resetSchedule').onclick=action(()=>{
+    const gym=s.gyms[s.activeGym],schedule={...gym.schedule},weekSchedule={...schedule[week]};
+    delete weekSchedule[day];schedule[week]=weekSchedule;
+    commit({...s,gyms:{...s.gyms,[s.activeGym]:{...gym,schedule}}});render();tell('Recommended day restored.');
+  });
   function log(id,field,value){
     const exercise=gymPlan(s,s.activeGym,week).find(d=>d.id===day).exercises.find(x=>x.id===id);
     const result=saveRecord(s,week,s.activeGym,day,exercise,field,value);
@@ -180,7 +212,9 @@ try{
   week=s.currentWeek;
   if(params.has('week')&&weeks().includes(Number(params.get('week'))))week=Number(params.get('week'));
   if(['Coach','History'].includes(params.get('tab')))page=params.get('tab');
-  if(headings[Number(params.get('day'))])day=Number(params.get('day'));
+  const savedDay=localStorage.getItem(dayKey);
+  if(savedDay!==null&&headings[Number(savedDay)])day=Number(savedDay);
+  if(params.has('day')&&headings[Number(params.get('day'))])day=Number(params.get('day'));
   render();
   window.addEventListener('online',syncNow);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow();});

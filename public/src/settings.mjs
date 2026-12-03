@@ -16,11 +16,11 @@ function locate(){
 }
 export function settingsView(){
   const s=state(),g=s.gyms[s.activeGym],n=s.notifications;
-  return `<h2>Settings</h2><section class="glass"><label>Appearance<select id="appearance">${options(["System","Light","Dark"],localStorage.getItem("fittrack-appearance")||"System")}</select></label></section><section class="glass"><h3>Training week</h3>
+  return `<div class="settings-heading"><h2>Settings</h2><p>Make FitTrack work for you.</p></div><section class="glass"><h3>Appearance</h3><label>Theme<select id="appearance">${options(["System","Light","Dark"],localStorage.getItem("fittrack-appearance")||"System")}</select></label></section><section class="glass"><h3>Training week</h3>
     <p>Week ${s.currentWeek} is the active logging week. Advancing makes earlier weeks read only.</p>
     ${s.weekConfirmed?'':'<button id="confirmWeek">Confirm this week</button>'}
     <button id="advance">Start week ${s.currentWeek+1}</button></section>
-    <section class="glass"><h3>Gyms</h3>
+    <section class="glass"><h3>Gym profile</h3>
     <form id="gymForm"><label>Gym name<input name="name" required maxlength="60" value="${esc(g.name)}"></label>
     <button name="operation" value="rename">Rename</button> <button name="operation" value="add">Create gym</button></form>
     <button class="danger" id="deleteGym">Delete gym profile</button>
@@ -32,7 +32,7 @@ export function settingsView(){
     <p class="muted">Save a location to your gym profiles to get a suggestion on request.</p>
     <button id="setLocation">${g.location?'Update':'Save'} this gym’s location</button> <button id="suggest">Suggest nearby gym</button>
     ${g.location?'<button id="clearLocation">Clear saved location</button>':''}</section>
-    <section class="glass"><h3>Cloud backup and sync</h3><p id="syncStatus" role="status"></p>
+    <section class="glass"><h3>Account &amp; sync</h3><p id="syncStatus" role="status"></p>
     ${account()?`<p>${esc(account().email)}</p><button id="sync">Sync now</button> <button id="logout">Sign out</button>
     <details><summary>Recover a cloud backup</summary><button id="loadCloud">Download local backup and load cloud copy</button>
     <button id="listBackups">Find older backups</button><div id="olderBackups"></div></details>`:

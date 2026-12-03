@@ -86,3 +86,13 @@ test('scheduled workouts contribute to a streak across rest days',async ()=>{
   assert.equal(stats(s).streak,6);
   assert.equal(personalRecords(s)[0].weight,60);
 });
+
+test('reminders follow a custom weekday and specific date',()=>{
+  let s=loadState(setup());
+  s.weekConfirmed=true;
+  s.notifications={...s.notifications,enabled:true,timezone:'UTC',reminder:'18:00',quietStart:'22:00',quietEnd:'08:00'};
+  s.gyms[s.activeGym].schedule={1:{0:{weekday:'Sat',date:'2026-12-05'}}};
+  assert.notEqual(reminder(s,new Date('2026-11-30T18:05:00Z'))?.day,0);
+  assert.equal(reminder(s,new Date('2026-12-05T18:05:00Z'))?.day,0);
+  assert.notEqual(reminder(s,new Date('2026-12-12T18:05:00Z'))?.day,0);
+});
