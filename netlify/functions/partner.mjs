@@ -1,5 +1,4 @@
 import {createHash,randomBytes} from 'node:crypto';
-import webPush from 'web-push';
 import {body,failure,handler,identity,json,need,supabase} from '../lib/http.mjs';
 import {allowedEndpoint} from './subscribe.mjs';
 
@@ -57,6 +56,7 @@ export default handler(['GET','POST'],async request=>{
   if(a<b?time>=a&&time<b:a>b&&(time>=a||time<b))failure('Your partner has quiet hours on.',409);
   const targets=(await devices.json()).filter(d=>allowedEndpoint(d.subscription?.endpoint));
   if(!targets.length)failure('Your partner needs to enable notifications on their phone.',409);
+  const {default:webPush}=await import('web-push');
   webPush.setVapidDetails(need('VAPID_SUBJECT'),need('VAPID_PUBLIC_KEY'),need('VAPID_PRIVATE_KEY'));
   const message=data.kind==='workout'?'Your partner says it’s time for a workout. You’ve got this!':'Your partner poked you. Your sneakers are waiting.';
   const payload=JSON.stringify({body:message,tag:'partner-'+randomBytes(8).toString('hex'),url:'./?tab=Settings'});
