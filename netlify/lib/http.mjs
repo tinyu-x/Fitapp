@@ -48,11 +48,17 @@ export async function identity(request){
 export async function gemini(prompt,structured=false){
   const model=need('GEMINI_MODEL');
   if(!/^[a-z0-9.-]+$/i.test(model))failure('Gemini model configuration is invalid.',503);
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
+  const url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent';
+  const request=()=>fetch(url,{
     method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':need('GEMINI_API_KEY')},
     body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:4096,...(structured?{responseMimeType:'application/json'}:{})}}),
-    signal:AbortSignal.timeout(22000)
+    signal:AbortSignal.timeout(8000)
   });
+  let r=await request();
+  if(r.status===503){
+    await new Promise(resolve=>setTimeout(resolve,700));
+    r=await request();
+  }
   if(!r.ok){
     const details={
       400:'Gemini rejected the request. Check the model configuration.',
