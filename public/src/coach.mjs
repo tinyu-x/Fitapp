@@ -4,6 +4,9 @@ import { approvePlanChange,previewPlanChange,previewUndo } from './plan-versions
 import { gymPlan } from './state.mjs';
 let review;
 let busy=false;
+let draft='';
+let pendingMessage='';
+let coachError='';
 
 export function coachView(){
   const s=state(), gym=s.activeGym;
@@ -11,11 +14,11 @@ export function coachView(){
   const shown=review?.gymId===gym?review:null;
   return `<h2>Coach</h2><section class="glass coach-panel"><h3>${esc(s.gyms[gym].name)} · Week ${s.currentWeek}</h3>
     ${account()?'<p class="muted">Your message, gym equipment, routine, and recent exercise results are sent to Gemini.</p>':'<p>Sign in under Settings to use Gemini.</p>'}
-    <div class="conversation">${(s.chat[gym]??[]).map(m=>`<p class="${m.role==='user'?'outgoing':'incoming'}"><strong>${m.role==='user'?'You':'Coach'}</strong><br>${esc(m.text)}</p>`).join('')}</div>
+    <div class="conversation">${(s.chat[gym]??[]).map(m=>`<p class="${m.role==='user'?'outgoing':'incoming'}"><strong>${m.role==='user'?'You':'Coach'}</strong><br>${esc(m.text)}</p>`).join('')}${pendingMessage?`<p class="outgoing"><strong>You</strong><br>${esc(pendingMessage)}</p><p class="incoming">Thinking…</p>`: ''}</div>
     ${!(s.chat[gym]??[]).length?'<div class="prompts"><button data-prompt="Review my recent lifts and recommend my next working weights.">Review my lifts</button><button data-prompt="Suggest a routine using the equipment at this gym.">Plan a routine</button></div>':''}
-    <form id="coachForm"><label>Message<textarea name="message" required maxlength="1800" placeholder="What would you like to change?"></textarea></label>
+    <form id="coachForm"><label>Message<textarea name="message" required maxlength="1800" placeholder="What would you like to change?">${esc(draft)}</textarea></label>
     <label>Apply proposed changes from<select name="effective"><option value="${s.currentWeek}">This training week</option><option value="${s.currentWeek+1}">Next training week</option></select></label>
-    <button class="primary" ${busy||!account()||!s.weekConfirmed?'disabled':''}>${busy?'Thinking…':'Send'}</button></form>
+    <p class="coach-error" role="alert">${esc(coachError)}</p><button class="primary" ${busy||!account()||!s.weekConfirmed?'disabled':''}>${busy?'Thinking…':'Send'}</button></form>
     ${!s.weekConfirmed?'<p class="muted">Confirm your training week in Settings to begin.</p>':''}</section>
     ${shown?`<section class="glass"><h3>Review changes · Week ${shown.effectiveWeek} onward</h3>
     <ul>${shown.changes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
@@ -71,6 +74,7 @@ export function bindCoach(){
     const message=$('coachForm').elements.message;message.value=button.dataset.prompt;message.focus();
   });
   const conversation=document.querySelector('.conversation');conversation.scrollTop=conversation.scrollHeight;
+  $('coachForm').elements.message.oninput=e=>{draft=e.target.value;};
   $('coachForm').onsubmit=action(async e=>{
     e.preventDefault();
     if(busy)return;
@@ -80,18 +84,21 @@ export function bindCoach(){
     const base=gymPlan(s,gymId,effectiveWeek);
     const history=(s.chat[gymId]??[]).slice(-16);
     const recent=records(s).filter(r=>r.gymId===gymId&&r.week<=s.currentWeek).sort((a,b)=>b.week-a.week).slice(0,40);
-    review=null;busy=true;render();
+    review=null;busy=true;draft=message;pendingMessage=message;coachError='';render();
     try{
       const answer=await api('coach',{message,history,plan:base,equipment:s.gyms[gymId].equipment.map(x=>x.name),
         recent:recent.map(r=>({name:r.exerciseSnapshot.name,week:r.week,weight:r.values.weight,reps:r.values.reps,done:r.values.done}))});
       const updated=state();
       commit({...updated,chat:{...updated.chat,[gymId]:[...(updated.chat[gymId]??[]),{role:'user',text:message},{role:'assistant',text:answer.reply}].slice(-100)}});
+      draft='';pendingMessage='';
       if(answer.operations.length){
         if(gymPlan(state(),gymId,effectiveWeek)!==base)throw Error('The plan changed while Gemini was responding. Send your request again.');
         const plan=applyOps(base,answer.operations,/smith.{0,32}bench|bench.{0,32}smith/i.test(message));
         const changes=delta(base,plan);
         if(changes.length)review={...previewPlanChange({versions:state().versions,gymId,currentWeek:state().currentWeek,effectiveWeek,plan,records:records(state())}),changes};
       }
+    }catch(error){
+      pendingMessage='';coachError=error.message||'Could not reach Coach. Please try again.';
     }finally{busy=false;render();}
   });
   if($('discard'))$('discard').onclick=()=>{review=null;render();};
