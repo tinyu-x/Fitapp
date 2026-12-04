@@ -95,7 +95,7 @@ body{background-color:#001a19;background-image:radial-gradient(ellipse at 5% -10
 main{max-width:600px;padding-left:clamp(14px,4vw,22px);padding-right:clamp(14px,4vw,22px);padding-bottom:calc(130px + env(safe-area-inset-bottom))}
 #app>header{border:0;margin-bottom:20px;padding-bottom:0}
 #app>header h1{display:flex;align-items:center;gap:8px;font-size:30px;letter-spacing:-1.3px;margin:0}
-.brand-icon{display:inline-flex;color:#83efb7;width:28px;height:28px}
+.brand-icon{display:block;width:32px;height:32px;flex:none;border-radius:9px}
 .brand-icon svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #app>header .row{align-items:center}
 #app>header .row select{margin:0}

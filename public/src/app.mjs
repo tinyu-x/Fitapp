@@ -165,7 +165,7 @@ export function render(){
   document.documentElement.dataset.theme=preference==='System'?(matchMedia('(prefers-color-scheme: dark)').matches?'Dark':'Light'):preference;
   const views={Today:today,History:history,Timer:timerView,Coach:coachView,Settings:settingsView};
   $('app').dataset.page=page.toLowerCase();
-  $('app').innerHTML=`<header><div class="row between"><h1><span class="brand-icon">${icon('lift')}</span>Gymora</h1><select id="week" aria-label="View training week">${weeks().map(i=>`<option ${i===week?'selected':''} value="${i}">Week ${i}${i===s.currentWeek?' · Current':''}</option>`).join('')}</select></div>
+  $('app').innerHTML=`<header><div class="row between"><h1><img class="brand-icon" src="icon.png" alt="">Gymora</h1><select id="week" aria-label="View training week">${weeks().map(i=>`<option ${i===week?'selected':''} value="${i}">Week ${i}${i===s.currentWeek?' · Current':''}</option>`).join('')}</select></div>
   <label class="gym-picker">Training gym<select id="gym">${Object.entries(s.gyms).filter(([,g])=>!g.removedWeek).map(([id,g])=>`<option value="${esc(id)}" ${id===s.activeGym?'selected':''}>${esc(g.name)}</option>`).join('')}</select></label></header>
   <p id="notice" role="status"></p>${views[page]()}`;
   $('nav').innerHTML=Object.keys(views).map(tab=>`<button data-tab="${tab}" class="${tab===page?'active':''}" ${tab===page?'aria-current="page"':''}>${icon(tab)}${tab}</button>`).join('');
