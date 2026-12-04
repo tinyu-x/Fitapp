@@ -1,6 +1,8 @@
 // Plan changes are proposals until explicitly approved. Workout records are
 // passed separately and are never modified by this module.
 const clone = value => structuredClone(value);
+// A background sync can replace an unchanged plan with a new object.
+export const samePlan = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 function validatePlan(plan) {
   if (!Array.isArray(plan) || !plan.length) throw new Error('Plan must contain days');
   const ids = new Set();

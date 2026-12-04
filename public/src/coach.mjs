@@ -1,6 +1,6 @@
 import { $,action,commit,esc,render,state,tell } from './app.mjs';
 import { account,api } from './cloud.mjs';
-import { approvePlanChange,previewPlanChange,previewUndo } from './plan-versions.mjs';
+import { approvePlanChange,previewPlanChange,previewUndo,samePlan } from './plan-versions.mjs';
 import { gymPlan } from './state.mjs';
 let review;
 let busy=false;
@@ -81,7 +81,7 @@ export function bindCoach(){
     const form=new FormData(e.target), message=String(form.get('message')).trim();
     if(!message)return;
     const s=state(),gymId=s.activeGym,effectiveWeek=Number(form.get('effective'));
-    const base=gymPlan(s,gymId,effectiveWeek);
+    const base=structuredClone(gymPlan(s,gymId,effectiveWeek));
     const history=(s.chat[gymId]??[]).slice(-16);
     const recent=records(s).filter(r=>r.gymId===gymId&&r.week<=s.currentWeek).sort((a,b)=>b.week-a.week).slice(0,40);
     review=null;busy=true;draft=message;pendingMessage=message;coachError='';render();
@@ -92,7 +92,7 @@ export function bindCoach(){
       commit({...updated,chat:{...updated.chat,[gymId]:[...(updated.chat[gymId]??[]),{role:'user',text:message},{role:'assistant',text:answer.reply}].slice(-100)}});
       draft='';pendingMessage='';
       if(answer.operations.length){
-        if(gymPlan(state(),gymId,effectiveWeek)!==base)throw Error('The plan changed while Gemini was responding. Send your request again.');
+        if(!samePlan(gymPlan(state(),gymId,effectiveWeek),base))throw Error('The plan changed while Gemini was responding. Send your request again.');
         const plan=applyOps(base,answer.operations,/smith.{0,32}bench|bench.{0,32}smith/i.test(message));
         const changes=delta(base,plan);
         if(changes.length)review={...previewPlanChange({versions:state().versions,gymId,currentWeek:state().currentWeek,effectiveWeek,plan,records:records(state())}),changes};

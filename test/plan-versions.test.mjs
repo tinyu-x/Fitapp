@@ -22,3 +22,12 @@ test('protects completed exercises and prevents stale approvals', () => {
   const undo = previewUndo({versions:updated,gymId:'g',currentWeek:3,effectiveWeek:3,targetVersionId:'v1',records});
   assert.equal(approvePlanChange({versions:updated,proposal:undo,currentWeek:3,records,id:'v3'}).length,3);
 });
+
+test('unchanged plan survives a background sync while real changes are detected', async ()=>{
+  const {samePlan}=await import('../public/src/plan-versions.mjs');
+  const plan=[{id:0,exercises:[{id:'a',name:'Press',sets:3,reps:'8',cue:''}]}];
+  const copied=structuredClone(plan);
+  assert.equal(samePlan(plan,copied),true);
+  copied[0].exercises[0].sets=4;
+  assert.equal(samePlan(plan,copied),false);
+});
