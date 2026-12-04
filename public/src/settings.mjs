@@ -1,5 +1,5 @@
 import { $,action,commit,esc,render,state,status,syncNow,tell } from './app.mjs';
-import { account,api,login,logout,useCloud } from './cloud.mjs';
+import { account,api,login,logout,useCloud,verifySignup } from './cloud.mjs';
 import { gymPlan,kinds,originalPlan } from './state.mjs';
 import { download,guide } from './retained.mjs';
 const kindNames=['Daily workout','Missed workout','Incomplete workout','Follow-up','Personal records','Weekly summary','Coach insights','Recovery','HIIT'];
@@ -36,7 +36,7 @@ export function settingsView(){
     ${account()?`<p>${esc(account().email)}</p><button id="sync">Sync now</button> <button id="logout">Sign out</button>
     <details><summary>Recover a cloud backup</summary><button id="loadCloud">Download local backup and load cloud copy</button>
     <button id="listBackups">Find older backups</button><div id="olderBackups"></div></details>`:
-    '<form id="account"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required minlength="8"></label><button name="operation" value="login">Sign in</button> <button name="operation" value="signup">Create account</button></form><p id="authFeedback" role="status"></p>'}</section>
+    '<form id="account"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required minlength="8"></label><button name="operation" value="login">Sign in</button> <button name="operation" value="signup">Create account</button></form><p id="authFeedback" role="status"></p><details id="verifyDetails"><summary>Enter verification code</summary><form id="verifyAccount"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Six-digit code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button>Verify email</button></form><p id="verifyFeedback" role="status"></p></details>'}</section>
     <section class="glass"><h3>Couples connection</h3>
     ${account()?'<div id="partnerStatus" role="status">Checking connection…</div><div id="partnerControls"></div>':'<p>Sign in to connect with your partner.</p>'}
     </section>
@@ -134,9 +134,17 @@ export function bindSettings(){
     feedback.textContent=signup?'Creating account…':'Signing in…';
     try{
       if(!await login(data.get('email').trim(),data.get('password'),signup)){
-        feedback.textContent='Check your inbox for the confirmation link, then return here and sign in.';return;
+        feedback.textContent='Check your inbox for a confirmation message.';
+        $('verifyDetails').open=true;$('verifyAccount').elements.email.value=data.get('email').trim();return;
       }
     }catch(error){feedback.textContent=error.message;return;}
+    render();await syncNow();
+  });
+  if($('verifyAccount'))$('verifyAccount').onsubmit=action(async e=>{
+    e.preventDefault();const data=new FormData(e.target),feedback=$('verifyFeedback');
+    feedback.textContent='Verifying…';
+    try{await verifySignup(String(data.get('email')).trim(),String(data.get('code')).trim());}
+    catch(error){feedback.textContent=error.message;return;}
     render();await syncNow();
   });
   if($('sync')){

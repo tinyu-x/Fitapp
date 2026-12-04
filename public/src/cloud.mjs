@@ -52,6 +52,12 @@ export async function login(email,password,signup) {
   setSession(s);
   return true;
 }
+export async function verifySignup(email,token){
+  if(!/^[0-9]{6}$/.test(token))throw Error('Enter the six-digit code from your email.');
+  const result=await auth('verify',{email,token,type:'email'});
+  if(!result.access_token || !result.user?.id)throw Error('The code could not be verified. Try again.');
+  setSession(result);
+}
 export function logout(){session=undefined;localStorage.removeItem(sessionKey);}
 export async function sync(read, write, status) {
   if(!session) return;
