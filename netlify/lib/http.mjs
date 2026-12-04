@@ -2,7 +2,7 @@ export function json(body,status=200){
   return new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
 }
 export function need(name){
-  if(!process.env[name])throw Object.assign(new Error('FitTrack service is not configured.'),{status:503});
+  if(!process.env[name])throw Object.assign(new Error('Gymora service is not configured.'),{status:503});
   return process.env[name];
 }
 export function failure(message,status){throw Object.assign(new Error(message),{status});}
@@ -11,7 +11,7 @@ export function handler(methods,fn){
     try{
       if(!methods.includes(request.method))failure('Method not allowed.',405);
       return await fn(request);
-    }catch(e){return json({error:e.status?e.message:'FitTrack could not complete the request.'},e.status??500);}
+    }catch(e){return json({error:e.status?e.message:'Gymora could not complete the request.'},e.status??500);}
   };
 }
 export async function body(request,max=50000){

@@ -44,7 +44,7 @@ export function reminder(s,now=new Date(),delivered=new Set()){
   const latest=kind==='coach'?personalRecords(s).find(r=>r.gymId===s.activeGym):undefined;
   const insight=latest
     ? `Your recorded best on ${latest.exerciseSnapshot.name} is ${latest.weight} lbs. Repeat a comfortable load until your reps are consistent.`
-    : 'Start with a manageable load and log your reps so FitTrack can show your progress.';
+    : 'Start with a manageable load and log your reps so Gymora can show your progress.';
   return {kind,key:date+':'+kind,week,day:workoutDay??Math.min(4,Math.max(0,day)),totals,insight};
 }
 const tone={

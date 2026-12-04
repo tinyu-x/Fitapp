@@ -31,7 +31,7 @@ async function auth(path, values) {
 function setSession(s) {
   if(s?.user?.id) {
     const link=readLink();
-    if(link && link.user!==s.user.id) throw Error('This device is already linked to a different FitTrack account.');
+    if(link && link.user!==s.user.id) throw Error('This device is already linked to a different Gymora account.');
     localStorage.setItem(sessionKey,JSON.stringify(s));
     session=s;
   }

@@ -8,6 +8,6 @@ for(const button of buttons)button.onclick=async()=>{
     const response=await fetch('./api/nudge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({invite,kind:button.dataset.kind})});
     const data=await response.json();
     result.textContent=response.ok?'Nudge sent.':data.error;
-  }catch{result.textContent='Could not reach FitTrack. Try again when online.';}
+  }catch{result.textContent='Could not reach Gymora. Try again when online.';}
   finally{buttons.forEach(b=>b.disabled=false);}
 };

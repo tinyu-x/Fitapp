@@ -48,7 +48,7 @@ function applyOps(base,operations,explicitBench){
       else source.exercises[index]=exercise;
       continue;
     }
-    throw Error('The coach proposed an operation FitTrack could not verify.');
+    throw Error('The coach proposed an operation Gymora could not verify.');
   }
   return plan;
 }

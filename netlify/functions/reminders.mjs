@@ -30,14 +30,14 @@ export default async function(request){
   let copy=message(notice,s.notifications);
   if(s.notifications.personalized){
     try{
-      const line=await gemini('Write one short FitTrack push message, under 120 characters. Keep the meaning. Do not invent data. Style: '+s.notifications.tone+'. Message: '+copy);
+      const line=await gemini('Write one short Gymora push message, under 120 characters. Keep the meaning. Do not invent data. Style: '+s.notifications.tone+'. Message: '+copy);
       if(line.trim())copy=line.trim().slice(0,120);
     }catch{}
   }
   const url=notice.kind==='coach'?'./?tab=Coach':notice.kind==='weekly'||notice.kind==='record'?'./?tab=History&week='+notice.week:'./?week='+notice.week+'&day='+notice.day;
   const results=await Promise.allSettled(targets.map(async target=>{
     try{
-      await webPush.sendNotification(target.subscription,JSON.stringify({title:'FitTrack',body:copy,url,tag:notice.key}),{TTL:1800,timeout:7000});
+      await webPush.sendNotification(target.subscription,JSON.stringify({title:'Gymora',body:copy,url,tag:notice.key}),{TTL:1800,timeout:7000});
     }catch(e){
       if([404,410].includes(e.statusCode)){
         await supabase('/rest/v1/fittrack_v3_push?'+filter+'&endpoint=eq.'+encodeURIComponent(target.endpoint),{admin:true,method:'DELETE'});

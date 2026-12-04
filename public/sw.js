@@ -1,4 +1,4 @@
-const CACHE='fittrack-v3.0.12';
+const CACHE='fittrack-v3.0.13';
 const shell=['./','./index.html','./style.css','./manifest.json','./icon.png',
   ...['app','state','original','legacy-migration','plan-versions','coach','settings','cloud','merge','icons','retained'].map(name=>'./src/'+name+'.mjs')];
 const urls=new Set(shell.map(path=>new URL(path,self.registration.scope).href));
@@ -22,7 +22,7 @@ self.addEventListener('push',event=>{
   try{message=event.data?.json();}catch{}
   if(!message)return;
   event.waitUntil(Promise.all([
-    self.registration.showNotification('FitTrack',{body:String(message.body??''),icon:'./icon.png',tag:message.tag,data:{url:message.url}}),
+    self.registration.showNotification('Gymora',{body:String(message.body??''),icon:'./icon.png',tag:message.tag,data:{url:message.url}}),
     self.navigator.setAppBadge?.(1)?.catch(()=>{})
   ]));
 });

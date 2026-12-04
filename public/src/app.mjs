@@ -23,13 +23,13 @@ export const go=(next)=>{page=next;render();window.scrollTo(0,0);};
 export function status(message){syncText=message;if($('syncStatus'))$('syncStatus').textContent=message;}
 export function tell(message){const el=$('notice'); if(el)el.textContent=message;}
 function install(next) {
-  if(!validState(next))throw Error('Invalid FitTrack data.');
+  if(!validState(next))throw Error('Invalid Gymora data.');
   localStorage.setItem(storageKey,JSON.stringify(next));
   s=next;
 }
 export function syncNow(){return cloud.sync(state,next=>{install(next);week=s.currentWeek;render();},status);}
 export function commit(next){
-  if(localStorage.getItem(storageKey)!==JSON.stringify(s))throw Error('Another FitTrack window changed the data. Reopen this window before editing.');
+  if(localStorage.getItem(storageKey)!==JSON.stringify(s))throw Error('Another Gymora window changed the data. Reopen this window before editing.');
   install(next);
   clearTimeout(syncTimer);
   syncTimer=setTimeout(syncNow,700);
@@ -108,18 +108,18 @@ function history(){
   <label class="import">Import a JSON backup<input id="import" type="file" accept="application/json"></label></details>`;
 }
 function bindHistory(){
-  $('json').onclick=()=>download('FitTrack-backup.json',JSON.stringify(s),'application/json');
+  $('json').onclick=()=>download('Gymora-backup.json',JSON.stringify(s),'application/json');
   $('csv').onclick=()=>{
     const lines=[['Week','Gym','Day','Exercise','Completed','Weight lbs','Reps','Minutes','Speed or level','Incline','Rounds','Calories estimate','Body weight lbs','Estimate minutes','Effort MET']];
     for(const r of Object.values(s.records))lines.push([r.week,s.gyms[r.gymId]?.name,headings[r.day]?.label,r.exerciseSnapshot.name,...fields.map(k=>r.values[k])]);
     const cell=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
-    download('FitTrack.csv',lines.map(l=>l.map(cell).join(',')).join('\n'),'text/csv');
+    download('Gymora.csv',lines.map(l=>l.map(cell).join(',')).join('\n'),'text/csv');
   };
   $('import').onchange=action(async e=>{
     const data=JSON.parse(await e.target.files[0].text());
     const incoming=validState(data)?data:null;
     const fresh=!Object.keys(s.records).length&&s.versions.length===1&&!s.weekConfirmed&&!cloud.account();
-    if(incoming&&fresh){commit(incoming);week=s.currentWeek;render();tell('FitTrack backup restored.');return;}
+    if(incoming&&fresh){commit(incoming);week=s.currentWeek;render();tell('Gymora backup restored.');return;}
     const records=incoming?Object.values(incoming.records):migrateLegacyRecords(data,P).map(r=>({...r,exerciseSnapshot:headings[r.day].exercises.find(e=>e.id===r.exerciseId)}));
     const next={...s,records:{...s.records},gyms:{...incoming?.gyms,...s.gyms}};
     for(const r of records) next.records[recordKey(r.week,r.gymId,r.exerciseId)]??=r;
@@ -165,7 +165,7 @@ export function render(){
   document.documentElement.dataset.theme=preference==='System'?(matchMedia('(prefers-color-scheme: dark)').matches?'Dark':'Light'):preference;
   const views={Today:today,History:history,Timer:timerView,Coach:coachView,Settings:settingsView};
   $('app').dataset.page=page.toLowerCase();
-  $('app').innerHTML=`<header><div class="row between"><h1><span class="brand-icon">${icon('lift')}</span>FitTrack</h1><select id="week" aria-label="View training week">${weeks().map(i=>`<option ${i===week?'selected':''} value="${i}">Week ${i}${i===s.currentWeek?' · Current':''}</option>`).join('')}</select></div>
+  $('app').innerHTML=`<header><div class="row between"><h1><span class="brand-icon">${icon('lift')}</span>Gymora</h1><select id="week" aria-label="View training week">${weeks().map(i=>`<option ${i===week?'selected':''} value="${i}">Week ${i}${i===s.currentWeek?' · Current':''}</option>`).join('')}</select></div>
   <label class="gym-picker">Training gym<select id="gym">${Object.entries(s.gyms).filter(([,g])=>!g.removedWeek).map(([id,g])=>`<option value="${esc(id)}" ${id===s.activeGym?'selected':''}>${esc(g.name)}</option>`).join('')}</select></label></header>
   <p id="notice" role="status"></p>${views[page]()}`;
   $('nav').innerHTML=Object.keys(views).map(tab=>`<button data-tab="${tab}" class="${tab===page?'active':''}" ${tab===page?'aria-current="page"':''}>${icon(tab)}${tab}</button>`).join('');
@@ -282,6 +282,6 @@ try{
   navigator.clearAppBadge?.().catch(()=>{});
   if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }catch(error){
-  $('app').textContent='FitTrack could not open your saved data. Your original records are still on this device.';
-  const b=document.createElement('button');b.textContent='Export original records';b.onclick=()=>download('FitTrack-original.json',localStorage.getItem('fittrack-v2')??'{}','application/json');$('app').append(b);
+  $('app').textContent='Gymora could not open your saved data. Your original records are still on this device.';
+  const b=document.createElement('button');b.textContent='Export original records';b.onclick=()=>download('Gymora-original.json',localStorage.getItem('fittrack-v2')??'{}','application/json');$('app').append(b);
 }

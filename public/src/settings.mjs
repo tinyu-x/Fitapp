@@ -16,7 +16,7 @@ function locate(){
 }
 export function settingsView(){
   const s=state(),g=s.gyms[s.activeGym],n=s.notifications;
-  return `<div class="settings-heading"><h2>Settings</h2><p>Make FitTrack work for you.</p></div><section class="glass"><h3>Appearance</h3><label>Theme<select id="appearance">${options(["System","Light","Dark"],localStorage.getItem("fittrack-appearance")||"System")}</select></label></section><section class="glass"><h3>Training week</h3>
+  return `<div class="settings-heading"><h2>Settings</h2><p>Make Gymora work for you.</p></div><section class="glass"><h3>Appearance</h3><label>Theme<select id="appearance">${options(["System","Light","Dark"],localStorage.getItem("fittrack-appearance")||"System")}</select></label></section><section class="glass"><h3>Training week</h3>
     <p>Week ${s.currentWeek} is the active logging week. Advancing makes earlier weeks read only.</p>
     ${s.weekConfirmed?'':'<button id="confirmWeek">Confirm this week</button>'}
     <button id="advance">Start week ${s.currentWeek+1}</button></section>
@@ -147,14 +147,14 @@ export function bindSettings(){
         <button data-backup="${Number(b.revision)}">Download</button></div>`).join(''):'<p>No older backups yet.</p>';
       document.querySelectorAll('[data-backup]').forEach(button=>button.onclick=action(async ()=>{
         const backup=await api('backups?revision='+encodeURIComponent(button.dataset.backup));
-        download('FitTrack-cloud-revision-'+backup.revision+'.json',JSON.stringify(backup.state),'application/json');
+        download('Gymora-cloud-revision-'+backup.revision+'.json',JSON.stringify(backup.state),'application/json');
         tell('Backup downloaded. Use Import in History to recover missing workouts.');
       }));
     });
     $('logout').onclick=()=>{logout();render();};
     $('loadCloud').onclick=action(async ()=>{
       if(!confirm('Replace this device’s V3 copy with the synced cloud copy? A backup of this device will download first.'))return;
-      download('FitTrack-before-restore.json',JSON.stringify(state()),'application/json');
+      download('Gymora-before-restore.json',JSON.stringify(state()),'application/json');
       await useCloud(next=>{commit(next);});render();status('Cloud copy loaded.');
     });
   }
@@ -165,7 +165,7 @@ export function bindSettings(){
     tell('Preferences saved.');
   });
   $('enablePush').onclick=action(async ()=>{
-    if(!('Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator))throw Error('On iPhone, open FitTrack from the Home Screen to enable push.');
+    if(!('Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator))throw Error('On iPhone, open Gymora from the Home Screen to enable push.');
     if(await Notification.requestPermission()!=='granted')throw Error('Notifications were not granted.');
     const registration=await navigator.serviceWorker.ready;
     const config=await api('config');
