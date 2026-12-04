@@ -1,4 +1,4 @@
-const CACHE='fittrack-v3.0.11';
+const CACHE='fittrack-v3.0.12';
 const shell=['./','./index.html','./style.css','./manifest.json','./icon.png',
   ...['app','state','original','legacy-migration','plan-versions','coach','settings','cloud','merge','icons','retained'].map(name=>'./src/'+name+'.mjs')];
 const urls=new Set(shell.map(path=>new URL(path,self.registration.scope).href));

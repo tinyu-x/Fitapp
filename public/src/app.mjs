@@ -6,6 +6,7 @@ import { fields,gymPlan,loadState,originalPlan,personalRecords,progress,recordKe
 import * as cloud from './cloud.mjs';
 import { coachView,bindCoach } from './coach.mjs';
 import { settingsView,bindSettings } from './settings.mjs';
+import { previewPlanChange,approvePlanChange } from './plan-versions.mjs';
 
 export const $=id=>document.getElementById(id);
 export const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -58,7 +59,7 @@ function today(){
     <details class="glass schedule" id="schedule-details"><summary>Workout schedule</summary>
     <p class="muted">Recommended: ${esc(headings[day].label)} · ${esc(headings[day].title)}</p>
     ${week>=s.currentWeek?`<form id="scheduleForm"><div class="fields schedule-fields"><label>Day<select name="weekday">${weekdays.map(d=>`<option ${d===(scheduled.weekday??headings[day].label)?'selected':''}>${d}</option>`).join('')}</select></label><label>Date (optional)<input type="date" name="date" value="${esc(scheduled.date??'')}"></label></div><button>Save day and date</button> <button type="button" id="resetSchedule">Use recommended day</button></form>`:`<p>${esc(scheduled.weekday??headings[day].label)}${scheduled.date?' · '+esc(scheduled.date):''}</p>`}</details>
-    <section class="glass">${workout?.exercises.map(e=>exercise(e,locked)).join('') || '<p>No exercises scheduled here.</p>'}</section>
+    <section class="glass">${week===s.currentWeek?'<button id="addExercise">Add exercise</button>':''}${workout?.exercises.map(e=>exercise(e,locked)).join('') || '<p>No exercises scheduled here.</p>'}</section>
     <small>Saturday · relaxed walk / Sunday · rest</small>`;
 }
 function exercise(e,locked){
@@ -70,10 +71,16 @@ function exercise(e,locked){
   <div class="grow"><h3>${esc(e.name)}</h3><small>${e.sets?e.sets+' sets × ':''}${esc(e.reps)}</small><br>
   <a class="photo" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(e.name+' exercise form')}">Exercise photos ↗</a></div>
   <button class="check ${r.done?'active':''}" data-done="${esc(e.id)}" aria-label="Complete ${esc(e.name)}" aria-pressed="${!!r.done}" ${locked?'disabled':''}>${r.done?'✓':'○'}</button></div>
-  <p class="cue">${esc(e.cue)}</p>${e.sets?`<small>Previous week at this gym · ${esc(prev?.weight??'—')} lbs</small>
+  <p class="cue">${esc(e.cue)}</p>${week===s.currentWeek?`<div class="edit-actions"><button data-edit-ex="${esc(e.id)}">Edit</button><button data-remove-ex="${esc(e.id)}">Remove</button></div>`:''}${e.sets?`<small>Previous week at this gym · ${esc(prev?.weight??'—')} lbs</small>
   <div class="fields">${field('weight','Weight · lbs')}${field('reps','Reps per set',false)}</div>`:
   `<div class="fields">${field('minutes','Minutes')}${field('speed',e.name==='StairMaster'?'Level':'Speed · mph')}${e.name==='StairMaster'?'':field('incline','Incline · %')}</div>
-    ${/interval/i.test(e.name)?`<div class="fields">${field('rounds','Rounds')}</div>`:''}`}</article>`;
+    ${/interval/i.test(e.name)?`<div class="fields">${field('rounds','Rounds')}</div>`:''}`}
+  <details class="calorie-details"><summary>Calories burned</summary>
+  <p class="muted">Estimate using body weight, time and effort. Sets, reps and lifted weight alone cannot determine calories burned.</p>
+  <div class="fields">${field('bodyWeight','Body weight · lbs')}${field('estimateMinutes','Time · minutes')}</div>
+  <label>Effort<select data-ex="${esc(e.id)}" data-field="effort" ${locked?'disabled':''}><option value="">Choose intensity</option><option value="3.5" ${r.effort==='3.5'?'selected':''}>Weight training · general</option><option value="6" ${r.effort==='6'?'selected':''}>Weight training · vigorous</option></select></label>
+  ${e.sets?`<button data-calculator="${esc(e.id)}" ${locked?'disabled':''}>Estimate calories</button>`:'<p class="muted">For cardio, enter an estimate from your equipment or tracker below.</p>'}
+  ${field('calories','Calories · estimated kcal')}</details></article>`;
 }
 function history(){
   const records=Object.values(s.records).filter(r=>r.week===week);
@@ -84,7 +91,7 @@ function history(){
     return `<section class="glass journal-day"><header><h3>${esc(day.label)}</h3><small>${entries.filter(r=>r.values.done).length} of ${entries.length} logged activities complete</small></header>
       ${entries.map(r=>{
         const v=r.values;
-        const metrics=[['weight','lbs'],['reps','reps'],['minutes','min'],['rounds','rounds'],['speed',r.exerciseSnapshot.name==='StairMaster'?'level':'mph'],['incline','% incline']]
+        const metrics=[['weight','lbs'],['reps','reps'],['minutes','min'],['rounds','rounds'],['speed',r.exerciseSnapshot.name==='StairMaster'?'level':'mph'],['incline','% incline'],['calories','kcal estimated']]
           .filter(([key])=>v[key]!==undefined&&v[key]!==null&&v[key]!=='')
           .map(([key,unit])=>`<span>${esc(v[key])} ${unit}</span>`).join('');
         return `<article class="journal-entry"><span class="journal-mark" aria-label="${v.done?'Complete':'Logged'}">${v.done?'✓':'○'}</span><div><strong>${esc(r.exerciseSnapshot.name)}</strong><small>${esc(s.gyms[r.gymId]?.name)}</small></div><div class="journal-metrics">${metrics}</div></article>`;
@@ -103,7 +110,7 @@ function history(){
 function bindHistory(){
   $('json').onclick=()=>download('FitTrack-backup.json',JSON.stringify(s),'application/json');
   $('csv').onclick=()=>{
-    const lines=[['Week','Gym','Day','Exercise','Completed','Weight lbs','Reps','Minutes','Speed or level','Incline','Rounds']];
+    const lines=[['Week','Gym','Day','Exercise','Completed','Weight lbs','Reps','Minutes','Speed or level','Incline','Rounds','Calories estimate','Body weight lbs','Estimate minutes','Effort MET']];
     for(const r of Object.values(s.records))lines.push([r.week,s.gyms[r.gymId]?.name,headings[r.day]?.label,r.exerciseSnapshot.name,...fields.map(k=>r.values[k])]);
     const cell=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
     download('FitTrack.csv',lines.map(l=>l.map(cell).join(',')).join('\n'),'text/csv');
@@ -192,6 +199,56 @@ export function render(){
     delete weekSchedule[day];schedule[week]=weekSchedule;
     commit({...s,gyms:{...s.gyms,[s.activeGym]:{...gym,schedule}}});render();tell('Recommended day restored.');
   });
+  function changePlan(id,remove){
+    const current=state(),gymId=current.activeGym;
+    const original=gymPlan(current,gymId,current.currentWeek).find(d=>d.id===day)?.exercises.find(e=>e.id===id);
+    const name=remove?original?.name:prompt('Exercise name',original?.name??'');
+    if(name===null)return;
+    if(!name?.trim())throw Error('Enter an exercise name.');
+    if(remove&&!confirm('Remove '+name+' from this workout?'))return;
+    let sets=original?.sets??3,reps=original?.reps??'10',cue=original?.cue??'',targetDay=day;
+    if(!remove){
+      const entered=prompt('Number of sets (0 for cardio)',String(sets));if(entered===null)return;
+      sets=Number(entered);if(!Number.isInteger(sets)||sets<0||sets>20)throw Error('Enter between 0 and 20 sets.');
+      reps=prompt('Reps or duration',reps);if(reps===null)return;
+      cue=prompt('Exercise notes',cue);if(cue===null)return;
+      if(name.length>100||reps.length>80||cue.length>350)throw Error('Exercise details are too long.');
+      const chosen=prompt('Workout day (1 = Mon, 2 = Tue, 3 = Wed, 4 = Thu, 5 = Fri)',String(day+1));
+      if(chosen===null)return;
+      targetDay=Number(chosen)-1;
+      if(!Number.isInteger(targetDay)||targetDay<0||targetDay>4)throw Error('Choose a workout day from 1 to 5.');
+    }
+    const completed=original&&Object.values(current.records).some(r=>r.gymId===gymId&&r.week===current.currentWeek&&r.exerciseId===id&&r.values.done);
+    const effectiveWeek=completed?current.currentWeek+1:current.currentWeek;
+    if(completed&&!confirm('This exercise is complete. Apply this change from next week?'))return;
+    const plan=structuredClone(gymPlan(current,gymId,effectiveWeek));
+    const target=plan.find(d=>d.id===day);
+    const index=target.exercises.findIndex(e=>e.id===id);
+    if(remove){if(index<0)throw Error('Exercise not found in this week’s plan.');target.exercises.splice(index,1);}
+    else {
+      const exercise={id:original&&name.trim()===original.name?original.id:crypto.randomUUID(),name:name.trim(),sets,reps,cue};
+      if(original){if(index<0)throw Error('Exercise not found in this week’s plan.');target.exercises.splice(index,1);}
+      const destination=plan.find(d=>d.id===targetDay);
+      if(!destination)throw Error('Workout day not found.');
+      if(original&&targetDay===day)destination.exercises.splice(index,0,exercise);
+      else destination.exercises.push(exercise);
+    }
+    const args={versions:current.versions,gymId,currentWeek:current.currentWeek,effectiveWeek,plan,records:Object.values(current.records)};
+    const proposal=previewPlanChange(args);
+    commit({...current,versions:approvePlanChange({versions:current.versions,proposal,currentWeek:current.currentWeek,records:args.records,id:crypto.randomUUID()})});
+    render();tell('Workout updated from week '+effectiveWeek+'.');
+  }
+  if($('addExercise'))$('addExercise').onclick=action(()=>changePlan(null,false));
+  document.querySelectorAll('[data-edit-ex]').forEach(b=>b.onclick=action(()=>changePlan(b.dataset.editEx,false)));
+  document.querySelectorAll('[data-remove-ex]').forEach(b=>b.onclick=action(()=>changePlan(b.dataset.removeEx,true)));
+  document.querySelectorAll('[data-calculator]').forEach(b=>b.onclick=action(()=>{
+    const values=s.records[recordKey(week,s.activeGym,b.dataset.calculator)]?.values??{};
+    const pounds=Number(values.bodyWeight),minutes=Number(values.estimateMinutes),met=Number(values.effort);
+    if(!(pounds>0&&pounds<=1500&&minutes>0&&minutes<=1440&&[3.5,6].includes(met)))throw Error('Enter body weight, time and intensity to estimate calories.');
+    log(b.dataset.calculator,'calories',String(Math.round(met*(pounds/2.2046226218)*minutes/60)));
+    const input=document.querySelector('[data-calculator="'+CSS.escape(b.dataset.calculator)+'"]').closest('details').querySelector('[data-field="calories"]');
+    input.value=String(Math.round(met*(pounds/2.2046226218)*minutes/60));
+  }));
   function log(id,field,value){
     const exercise=gymPlan(s,s.activeGym,week).find(d=>d.id===day).exercises.find(x=>x.id===id);
     const result=saveRecord(s,week,s.activeGym,day,exercise,field,value);

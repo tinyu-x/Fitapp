@@ -22,7 +22,10 @@ async function auth(path, values) {
   const response=await fetch(config.url+'/auth/v1/'+path,{method:'POST',
     headers:{apikey:config.key,'Content-Type':'application/json'},body:JSON.stringify(values)});
   const result=await response.json();
-  if(!response.ok) throw Error(result.msg||result.message||'Could not sign in.');
+  if(!response.ok) {
+    if(result.code==='email_address_not_authorized')throw Error('Account confirmation email is not configured yet. Please contact the app owner.');
+    throw Error(result.msg||result.message||result.error_description||'Could not sign in.');
+  }
   return result;
 }
 function setSession(s) {

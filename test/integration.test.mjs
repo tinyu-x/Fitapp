@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {loadState,progress,originalPlan,recordKey,saveRecord,storageKey} from '../public/src/state.mjs';
+import {loadState,progress,originalPlan,recordKey,saveRecord,storageKey,validState} from '../public/src/state.mjs';
 import {baseline,mergeStates} from '../public/src/merge.mjs';
 import {reminder} from '../netlify/lib/reminders.mjs';
 import coach from '../netlify/functions/coach.mjs';
@@ -95,4 +95,14 @@ test('reminders follow a custom weekday and specific date',()=>{
   assert.notEqual(reminder(s,new Date('2026-11-30T18:05:00Z'))?.day,0);
   assert.equal(reminder(s,new Date('2026-12-05T18:05:00Z'))?.day,0);
   assert.notEqual(reminder(s,new Date('2026-12-12T18:05:00Z'))?.day,0);
+});
+
+test('calorie values remain separate from existing workout fields',()=>{
+  let s=loadState(setup());
+  s=saveRecord(s,1,'legacy-default',0,lift,'weight','45').state;
+  s=saveRecord(s,1,'legacy-default',0,lift,'calories','41').state;
+  const record=Object.values(s.records)[0];
+  assert.equal(record.values.weight,'45');
+  assert.equal(record.values.calories,'41');
+  assert.ok(validState(s));
 });

@@ -4,7 +4,7 @@ import { planForWeek } from './plan-versions.mjs';
 
 export const defaultGym = 'legacy-default';
 export const storageKey = 'fittrack-v3';
-export const fields = ['done','weight','reps','minutes','speed','incline','rounds'];
+export const fields = ['done','weight','reps','minutes','speed','incline','rounds','calories','bodyWeight','estimateMinutes','effort'];
 export const kinds = ['daily','missed','incomplete','followup','record','weekly','coach','recovery','hiit'];
 export const prefs = { enabled:false, tone:'Quirky', frequency:'Balanced', reminder:'18:00', quietStart:'22:00', quietEnd:'08:00', kinds:Object.fromEntries(kinds.map(k=>[k,true])), timezone:Intl.DateTimeFormat().resolvedOptions().timeZone };
 
